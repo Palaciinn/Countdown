@@ -1,0 +1,910 @@
+/* ==========================================================================
+   Home OS — Módulo Hogar (hogar.html)
+   Estilos específicos sobre css/tokens.css y css/hig.css
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Cabecera Sticky con Large Title + Segmented Control Fijo (4 secciones)
+   -------------------------------------------------------------------------- */
+.hogar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.hogar-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  color: #FFFFFF;
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--dur-fast) var(--ease-spring), opacity var(--dur-fast) var(--ease-standard);
+}
+
+.hogar-add-btn:active {
+  transform: scale(0.94);
+  opacity: 0.9;
+}
+
+.hogar-sticky-nav {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: var(--z-sticky);
+  margin-inline: calc(var(--space-4) * -1);
+  padding: var(--space-2) var(--space-4);
+  background: var(--material-chrome);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(180%);
+  border-bottom: 0.5px solid var(--separator-subtle);
+}
+
+.hogar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hogar-panel[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. Switch iOS reutilizable en Bottom Sheets
+   -------------------------------------------------------------------------- */
+.hig-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background-color: var(--fill-quaternary);
+  border: 0.5px solid var(--separator-subtle);
+  cursor: pointer;
+}
+
+.hig-toggle-row__label {
+  font-size: var(--text-callout);
+  font-weight: 500;
+  color: var(--label-primary);
+}
+
+.hig-switch {
+  position: relative;
+  width: 51px;
+  height: 31px;
+  flex-shrink: 0;
+}
+
+.hig-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.hig-switch__track {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--fill-primary);
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+.hig-switch__track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: var(--radius-pill);
+  background-color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.hig-switch input:checked + .hig-switch__track {
+  background-color: var(--status-ok);
+}
+
+.hig-switch input:checked + .hig-switch__track::after {
+  transform: translateX(20px);
+}
+
+.hig-switch input:focus-visible + .hig-switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Sección 1 — Compra (Frecuentes + Lista por Categorías + Comprados)
+   -------------------------------------------------------------------------- */
+.frecuentes-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.frecuentes-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.frecuentes-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.freq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--material-border);
+  background-color: var(--bg-surface);
+  color: var(--label-primary);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+
+.freq-chip:active {
+  transform: scale(0.95);
+}
+
+.freq-chip--active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.compra-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.compra-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.compra-group__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--space-1);
+}
+
+.compra-group__title {
+  margin: 0;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--label-secondary);
+}
+
+.compra-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  min-height: 52px;
+}
+
+.check-circle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.check-circle-btn__ring {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--separator);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-spring);
+}
+
+.check-circle-btn:active .check-circle-btn__ring {
+  transform: scale(0.88);
+}
+
+.compra-row.is-bought .check-circle-btn__ring {
+  background-color: var(--status-ok);
+  border-color: var(--status-ok);
+}
+
+.compra-row__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.compra-row__name {
+  font-size: var(--text-callout);
+  font-weight: 500;
+  color: var(--label-primary);
+  word-break: break-word;
+}
+
+.compra-row.is-bought .compra-row__name {
+  text-decoration: line-through;
+  color: var(--label-secondary);
+}
+
+.compra-row__meta {
+  font-size: var(--text-caption-2);
+  color: var(--label-tertiary);
+}
+
+.compra-row__star {
+  font-size: 0.85rem;
+  color: var(--color-orange);
+  flex-shrink: 0;
+}
+
+.row-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--label-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+}
+
+.row-delete-btn:active {
+  color: var(--status-danger);
+  background-color: rgba(255, 59, 48, 0.12);
+}
+
+/* Bloque Comprados Colapsable */
+.bought-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bought-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bought-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--label-secondary);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  cursor: pointer;
+}
+
+.bought-toggle-btn__chev {
+  display: inline-block;
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+
+.bought-toggle-btn[aria-expanded="true"] .bought-toggle-btn__chev {
+  transform: rotate(90deg);
+}
+
+.bought-clear-btn {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--status-danger);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bought-clear-btn:active {
+  opacity: 0.65;
+}
+
+/* --------------------------------------------------------------------------
+   4. Sección 2 — Tareas (Rutinas de Casa + Recados Puntuales)
+   -------------------------------------------------------------------------- */
+.rutina-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  min-height: 64px;
+}
+
+.rutina-icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background-color: var(--fill-quaternary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.rutina-status-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 11px;
+  height: 11px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--bg-surface);
+}
+
+.rutina-status-dot--ok {
+  background-color: var(--status-ok);
+}
+
+.rutina-status-dot--soon {
+  background-color: var(--status-warn);
+}
+
+.rutina-status-dot--due {
+  background-color: var(--status-danger);
+}
+
+.rutina-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rutina-title {
+  font-size: var(--text-callout);
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.rutina-meta {
+  font-size: var(--text-caption-1);
+  color: var(--label-secondary);
+}
+
+.rutina-meta--due {
+  color: var(--status-danger);
+  font-weight: 600;
+}
+
+.rutina-meta--soon {
+  color: var(--status-warn);
+  font-weight: 600;
+}
+
+.rutina-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.rutina-done-btn {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-footnote);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast) var(--ease-standard);
+}
+
+.rutina-done-btn:active {
+  transform: scale(0.93);
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.icon-pick-btn {
+  min-height: var(--tap-min);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--separator-subtle);
+  background-color: var(--fill-quaternary);
+  font-size: 1.25rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-pick-btn.is-selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.freq-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mini-pill-btn {
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--separator-subtle);
+  background-color: var(--fill-quaternary);
+  color: var(--label-primary);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini-pill-btn.is-selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.owner-badge {
+  font-size: var(--text-caption-2);
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.owner-badge--angel {
+  background-color: var(--accent-soft);
+  color: var(--accent-angel);
+}
+
+.owner-badge--lily {
+  background-color: var(--accent-couple-soft);
+  color: var(--accent-lily);
+}
+
+/* --------------------------------------------------------------------------
+   5. Sección 3 — Menú Semanal (Lunes a Domingo + Recetas)
+   -------------------------------------------------------------------------- */
+.menu-days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.menu-day-card {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.menu-day-card--today {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft), var(--shadow-card);
+}
+
+.menu-day-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.menu-day-card__title {
+  margin: 0;
+  font-size: var(--text-headline);
+  font-weight: 700;
+  color: var(--label-primary);
+}
+
+.menu-today-badge {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-caption-2);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.menu-slots {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+.menu-slot-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 50px;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  border: 0.5px solid var(--separator-subtle);
+  background-color: var(--fill-quaternary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-spring);
+}
+
+.menu-slot-btn:active {
+  transform: scale(0.985);
+  background-color: var(--fill-tertiary);
+}
+
+.menu-slot-btn__icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.menu-slot-btn__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.menu-slot-btn__type {
+  font-size: var(--text-caption-2);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--label-secondary);
+}
+
+.menu-slot-btn__dish {
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  color: var(--label-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-slot-btn__dish--empty {
+  color: var(--label-tertiary);
+  font-weight: 500;
+}
+
+.menu-slot-btn__ing {
+  font-size: var(--text-caption-2);
+  color: var(--label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recetas-chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.recetas-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.receta-chip {
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 0.5px solid var(--separator-subtle);
+  background-color: var(--fill-quaternary);
+  color: var(--label-primary);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.receta-chip:active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* --------------------------------------------------------------------------
+   6. Sección 4 — Gastos Compartidos
+   -------------------------------------------------------------------------- */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.month-nav__label {
+  font-family: var(--font-display);
+  font-size: var(--text-headline);
+  font-weight: 700;
+  text-transform: capitalize;
+  color: var(--label-primary);
+}
+
+.gastos-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.gastos-total-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gastos-total-block__label {
+  font-size: var(--text-caption-1);
+  font-weight: 600;
+  color: var(--label-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.gastos-total-block__amount {
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--label-primary);
+}
+
+.gastos-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.gastos-payer-box {
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background-color: var(--fill-quaternary);
+  border: 0.5px solid var(--separator-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gastos-payer-box__name {
+  font-size: var(--text-caption-1);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.gastos-payer-box__val {
+  font-size: var(--text-headline);
+  font-weight: 700;
+  color: var(--label-primary);
+}
+
+.gastos-balance-banner {
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-subhead);
+  font-weight: 700;
+  text-align: center;
+}
+
+.gastos-balance-banner--even {
+  background-color: rgba(52, 199, 89, 0.14);
+  color: var(--status-ok);
+}
+
+.gasto-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  min-height: 60px;
+}
+
+.gasto-row__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background-color: var(--fill-quaternary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.gasto-row__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gasto-row__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gasto-row__concept {
+  font-size: var(--text-callout);
+  font-weight: 600;
+  color: var(--label-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gasto-fijo-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  background-color: var(--fill-tertiary);
+  color: var(--label-secondary);
+  flex-shrink: 0;
+}
+
+.gasto-row__meta {
+  font-size: var(--text-caption-1);
+  color: var(--label-secondary);
+}
+
+.gasto-row__right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.gasto-row__amount {
+  font-size: var(--text-callout);
+  font-weight: 700;
+  color: var(--label-primary);
+}
+
+.amount-input-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: var(--fill-quaternary);
+  border: 0.5px solid var(--separator-subtle);
+}
+
+.amount-input-wrap__field {
+  width: 150px;
+  border: 0;
+  background: transparent;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--label-primary);
+  outline: none;
+}
+
+.amount-input-wrap__currency {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--label-secondary);
+}
+
+/* Estados vacíos */
+.hogar-empty {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hogar-empty__icon {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.hogar-empty__title {
+  margin: 0;
+  font-size: var(--text-callout);
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.hogar-empty__sub {
+  margin: 0;
+  font-size: var(--text-footnote);
+  color: var(--label-secondary);
+}
+
+.sheet-actions-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sheet-actions-row > * {
+  flex: 1 1 0;
+}
+
+.sheet-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sheet-form[hidden] {
+  display: none;
+}

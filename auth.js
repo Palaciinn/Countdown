@@ -23,15 +23,18 @@ async function deriveHash(name, passphrase) {
 }
 
 // ==========================
-// 🕒 Sesión local (2h) — SIN sincronizar con el contador
+// 🕒 Sesión local (30 días) — SIN sincronizar con el contador
 // ==========================
 const SESSION_KEY = "playerSession";
 
-// Duración de la sesión (2h). Cambia aquí si quieres probar 1 minuto: 1 * 60 * 1000
-const SESSION_WINDOW_MS = 2 * 60 * 60 * 1000; // 2h
+// Duración de la sesión y desbloqueo: 30 días para uso diario fluido en móvil
+export const SESSION_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; // 30 días
 
 // Alias por compatibilidad (en caso de que en otro archivo se lea UNLOCK_WINDOW_MS)
 export const UNLOCK_WINDOW_MS = SESSION_WINDOW_MS;
+
+// Máximo seguro para setTimeout en navegadores (int32: ~24.8 días)
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 const ALIGN_UNLOCK_WITH_SESSION = false; // ⛔ no tocar 'unlockUntilTs'
 
@@ -99,13 +102,11 @@ export function setSession(name, { alignUnlock = ALIGN_UNLOCK_WITH_SESSION } = {
     try { localStorage.setItem("unlockUntilTs", String(expiresAt)); } catch {}
   }
 
-  // Auto-logout cuando expire (NO borra el desbloqueo del contador)
+  // Auto-logout seguro cuando expire (evita overflow de setTimeout > 24.8 días)
   const msLeft = expiresAt - Date.now();
-  if (msLeft > 0) {
+  if (msLeft > 0 && msLeft <= MAX_TIMEOUT_MS) {
     setTimeout(() => {
       clearSession();
-      // ❌ No tocar 'unlockUntilTs' aquí
-      // location.reload(); // opcional
     }, msLeft);
   }
 }
@@ -209,16 +210,14 @@ export async function loginPlayer({ name, passphrase }) {
   return { ok: true, name: n };
 }
 
-// Programa el auto-logout si ya había sesión al cargar este módulo
+// Programa el auto-logout si ya había sesión al cargar este módulo (dentro del límite int32)
 (() => {
   const s = getCurrentPlayer();
   if (s) {
     const msLeft = s.expiresAt - Date.now();
-    if (msLeft > 0) {
+    if (msLeft > 0 && msLeft <= MAX_TIMEOUT_MS) {
       setTimeout(() => {
         clearSession();
-        // ❌ No tocar 'unlockUntilTs' aquí
-        // location.reload(); // opcional
       }, msLeft);
     }
   }

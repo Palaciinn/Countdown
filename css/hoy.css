@@ -1,0 +1,1042 @@
+/* ==========================================================================
+   Home OS — Pantalla "Hoy" (index.html)
+   Estilos específicos sobre css/tokens.css y css/hig.css
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Cabecera Superior (Fecha + Large Title + Avatar de Perfil/Ajustes)
+   -------------------------------------------------------------------------- */
+.hoy-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.hoy-header__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hoy-date {
+  margin: 0;
+  font-size: var(--text-caption-1);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--label-secondary);
+}
+
+.hoy-profile-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+
+.hoy-profile-btn:active {
+  transform: scale(0.92);
+}
+
+.hoy-profile-btn__avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+  border: 1.5px solid var(--material-border);
+  box-shadow: var(--shadow-card);
+  background-color: var(--bg-surface);
+}
+
+.hoy-profile-btn__badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--status-ok);
+  border: 2px solid var(--bg-primary);
+}
+
+.hoy-profile-btn__badge--guest {
+  background-color: var(--label-tertiary);
+}
+
+/* --------------------------------------------------------------------------
+   2. Status Pills de Pareja (Realtime `partner_status`)
+   -------------------------------------------------------------------------- */
+.hoy-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.status-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: var(--bg-surface);
+  border: 0.5px solid var(--material-border);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  transition: transform var(--dur-fast) var(--ease-spring), border-color var(--dur-fast) var(--ease-standard);
+}
+
+.status-pill:active {
+  transform: scale(0.97);
+}
+
+.status-pill--me {
+  border-color: var(--accent-soft);
+}
+
+.status-pill__avatar-wrap {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.status-pill__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+  background-color: var(--fill-tertiary);
+  border: 2px solid var(--bg-surface);
+}
+
+.status-pill--angel .status-pill__avatar {
+  box-shadow: 0 0 0 1.5px var(--accent-angel);
+}
+
+.status-pill--lily .status-pill__avatar {
+  box-shadow: 0 0 0 1.5px var(--accent-lily);
+}
+
+.status-pill__emoji {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  border: 0.5px solid var(--material-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+.status-pill__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.status-pill__name-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.status-pill__name {
+  font-size: var(--text-caption-1);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.status-pill__video-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-couple-soft);
+  color: var(--accent-couple);
+  font-size: 8px;
+  line-height: 1;
+}
+
+.status-pill__label {
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--label-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-pill__time {
+  font-size: var(--text-caption-2);
+  color: var(--label-tertiary);
+}
+
+/* --------------------------------------------------------------------------
+   3. Widget Contador Compacto con 2 Vistas Deslizables
+   -------------------------------------------------------------------------- */
+.hoy-widget-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hoy-carousel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: var(--space-3);
+  border-radius: var(--radius-card);
+}
+
+.hoy-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.hoy-slide {
+  flex: 0 0 100%;
+  min-width: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.counter-widget {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 196px;
+  justify-content: space-between;
+}
+
+.counter-widget--love::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 92% 8%, var(--accent-couple-soft), transparent 52%);
+  pointer-events: none;
+}
+
+.counter-widget--event::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 92% 8%, var(--accent-soft), transparent 52%);
+  pointer-events: none;
+}
+
+.counter-widget > * {
+  position: relative;
+  z-index: 1;
+}
+
+.counter-widget__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.counter-widget__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-caption-1);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.counter-widget__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption-2);
+  font-weight: 600;
+  background-color: var(--accent-couple-soft);
+  color: var(--accent-couple);
+}
+
+.counter-widget__badge--event {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Vista 1: Tiempo juntos + Viviendo juntos */
+.couple-hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.couple-hero__days {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.couple-hero__number {
+  font-family: var(--font-display);
+  font-size: 2.35rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--label-primary);
+}
+
+.couple-hero__unit {
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.couple-hero__clock {
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  color: var(--label-secondary);
+  background-color: var(--fill-quaternary);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.couple-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background-color: var(--fill-quaternary);
+  border: 0.5px solid var(--separator-subtle);
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  min-height: var(--tap-min);
+  transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-spring);
+}
+
+.couple-subrow:active {
+  transform: scale(0.985);
+  background-color: var(--fill-tertiary);
+}
+
+.couple-subrow__left {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.couple-subrow__title {
+  font-size: var(--text-caption-1);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.couple-subrow__date {
+  font-size: var(--text-caption-2);
+  color: var(--label-tertiary);
+}
+
+.couple-subrow__value {
+  font-size: var(--text-subhead);
+  font-weight: 700;
+  color: var(--label-primary);
+  white-space: nowrap;
+}
+
+/* Vista 2: Próximo evento */
+.event-hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-3);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  color: var(--label-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-hero__date {
+  margin: 2px 0 0;
+  font-size: var(--text-footnote);
+  color: var(--label-secondary);
+}
+
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.event-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-control);
+  background-color: var(--fill-quaternary);
+  border: 0.5px solid var(--separator-subtle);
+}
+
+.event-unit__num {
+  font-family: var(--font-display);
+  font-size: var(--text-title-3);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--label-primary);
+}
+
+.event-unit__lbl {
+  margin-top: 2px;
+  font-size: var(--text-caption-2);
+  font-weight: 500;
+  color: var(--label-secondary);
+}
+
+/* Indicadores de carrusel */
+.hoy-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.hoy-dot {
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.hoy-dot::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background-color: var(--fill-primary);
+  transition: width var(--dur-base) var(--ease-spring), background-color var(--dur-base) var(--ease-standard);
+}
+
+.hoy-dot[aria-selected="true"]::before {
+  width: 20px;
+  background-color: var(--accent);
+}
+
+/* --------------------------------------------------------------------------
+   3.5 Tarjeta Resumen "Qué comemos hoy" (conectada a menu_semanal)
+   -------------------------------------------------------------------------- */
+.hoy-menu-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--label-primary);
+  text-decoration: none;
+}
+
+.hoy-menu-card[hidden] {
+  display: none;
+}
+
+.hoy-menu-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.hoy-menu-card__eyebrow {
+  font-size: var(--text-caption-1);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--label-secondary);
+}
+
+.hoy-menu-card__chev {
+  color: var(--label-tertiary);
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.hoy-menu-card__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hoy-menu-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.hoy-menu-row[hidden] {
+  display: none;
+}
+
+.hoy-menu-row__badge {
+  font-size: var(--text-caption-2);
+  font-weight: 600;
+  color: var(--label-secondary);
+  background-color: var(--fill-quaternary);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.hoy-menu-row__dish {
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  color: var(--label-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   3.6 Tarjeta Compacta "✨ Un recuerdo" (media_galeria con semilla diaria)
+   -------------------------------------------------------------------------- */
+.hoy-memory-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  color: var(--label-primary);
+  text-decoration: none;
+}
+
+.hoy-memory-card[hidden] {
+  display: none;
+}
+
+.hoy-memory-card__thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  background-color: var(--fill-tertiary);
+  flex-shrink: 0;
+}
+
+.hoy-memory-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hoy-memory-card__eyebrow {
+  font-size: var(--text-caption-1);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-couple);
+}
+
+.hoy-memory-card__desc {
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  color: var(--label-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hoy-memory-card__date {
+  font-size: var(--text-caption-1);
+  color: var(--label-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   4. Pendientes de Hoy (conectado a `recados`)
+   -------------------------------------------------------------------------- */
+.hoy-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hoy-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
+}
+
+.hoy-section-bar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hoy-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background-color: var(--fill-tertiary);
+  color: var(--label-secondary);
+  font-size: var(--text-caption-1);
+  font-weight: 700;
+}
+
+.hoy-section-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.hoy-text-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hoy-text-btn:active {
+  opacity: 0.65;
+}
+
+.recado-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  min-height: 52px;
+}
+
+.recado-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.recado-check__circle {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--separator);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-spring);
+}
+
+.recado-check:active .recado-check__circle {
+  transform: scale(0.88);
+}
+
+.recado-row.is-done .recado-check__circle {
+  background-color: var(--status-ok);
+  border-color: var(--status-ok);
+  color: #FFFFFF;
+}
+
+.recado-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--text-callout);
+  color: var(--label-primary);
+  word-break: break-word;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+
+.recado-row.is-done .recado-row__text {
+  text-decoration: line-through;
+  opacity: 0.45;
+}
+
+.recado-owner-tag {
+  font-size: var(--text-caption-2);
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.recado-owner-tag--angel {
+  background-color: var(--accent-soft);
+  color: var(--accent-angel);
+}
+
+.recado-owner-tag--lily {
+  background-color: var(--accent-couple-soft);
+  color: var(--accent-lily);
+}
+
+.hoy-empty {
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hoy-empty__icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.hoy-empty__text {
+  margin: 0;
+  font-size: var(--text-subhead);
+  color: var(--label-secondary);
+}
+
+.hoy-list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--accent);
+  border-top: 0.5px solid var(--separator-subtle);
+}
+
+/* --------------------------------------------------------------------------
+   5. Nota / Frase Rotativa (Esencia preservada, discreta estilo HIG)
+   -------------------------------------------------------------------------- */
+.phrase-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.phrase-card__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.phrase-card__quote {
+  margin: 0;
+  font-size: var(--text-subhead);
+  line-height: 1.45;
+  color: var(--label-primary);
+  font-style: italic;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+
+.phrase-card__tag {
+  font-size: var(--text-caption-2);
+  font-weight: 600;
+  color: var(--label-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* --------------------------------------------------------------------------
+   6. Contenido de Bottom Sheets (Mood, Pareja, Perfil/Ajustes, Recado)
+   -------------------------------------------------------------------------- */
+.mood-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.mood-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--separator-subtle);
+  background-color: var(--fill-quaternary);
+  color: var(--label-primary);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-spring);
+}
+
+.mood-chip:active {
+  transform: scale(0.96);
+}
+
+.mood-chip.is-selected {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mood-chip__emoji {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+/* Clip de ánimo (ex estado.html integrado en el Bottom Sheet) */
+.mood-clip-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: var(--fill-quaternary);
+  border: 0.5px solid var(--separator-subtle);
+}
+
+.mood-clip-box__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mood-clip-box__title {
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.mood-clip-box__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mood-clip-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background-color: #000000;
+}
+
+.mood-clip-preview.is-hidden {
+  display: none;
+}
+
+.mood-clip-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Sheet de Perfil / Ajustes */
+.profile-sheet-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: var(--fill-quaternary);
+}
+
+.profile-sheet-card__avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+  border: 1.5px solid var(--material-border);
+}
+
+.profile-sheet-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile-sheet-card__name {
+  font-size: var(--text-headline);
+  font-weight: 700;
+  color: var(--label-primary);
+}
+
+.profile-sheet-card__sub {
+  font-size: var(--text-footnote);
+  color: var(--label-secondary);
+}
+
+.settings-group {
+  border-radius: var(--radius-card);
+  background-color: var(--fill-quaternary);
+  overflow: hidden;
+  border: 0.5px solid var(--separator-subtle);
+}
+
+.settings-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+  color: var(--label-primary);
+  text-decoration: none;
+  background: transparent;
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--text-callout);
+}
+
+.settings-row + .settings-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--space-4);
+  right: 0;
+  height: 0.5px;
+  background-color: var(--separator-subtle);
+}
+
+.settings-row__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 500;
+}
+
+.settings-row__chevron {
+  color: var(--label-tertiary);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   7. Pantalla de Desbloqueo HIG (check-pass, persistencia 30 días)
+   -------------------------------------------------------------------------- */
+.unlock-gate {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--space-4);
+  padding-bottom: calc(var(--space-6) + var(--safe-bottom));
+  background: var(--backdrop-scrim);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  transition: opacity var(--dur-base) var(--ease-standard), visibility var(--dur-base) var(--ease-standard);
+}
+
+.unlock-gate.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.unlock-gate__card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--material-sheet);
+  border-radius: var(--radius-sheet);
+  padding: var(--space-6) var(--space-5);
+  box-shadow: var(--shadow-sheet);
+  border: 0.5px solid var(--material-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.unlock-gate__greeting {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-2);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  color: var(--label-primary);
+}
+
+.unlock-gate__subtitle {
+  margin: 4px 0 0;
+  font-size: var(--text-subhead);
+  color: var(--label-secondary);
+}
+
+.unlock-gate__error {
+  margin: 0;
+  min-height: 18px;
+  font-size: var(--text-footnote);
+  font-weight: 500;
+  color: var(--status-danger);
+}
+
+/* Skeleton sutil */
+.hoy-skeleton {
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--fill-quaternary) 25%, var(--fill-tertiary) 50%, var(--fill-quaternary) 75%);
+  background-size: 200% 100%;
+  animation: hoy-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes hoy-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

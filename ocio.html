@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" id="theme-color-meta" />
+
+  <title>Ocio — Home OS</title>
+
+  <!-- PWA & iOS Standalone -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Home OS" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Tema inmediato antes del primer pintado -->
+  <script src="theme.js"></script>
+
+  <!-- Design System Apple HIG + estilos de Ocio -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/hig.css" />
+  <link rel="stylesheet" href="css/ocio.css" />
+</head>
+
+<body class="hig-app" data-active-tab="ocio">
+  <main class="hig-page">
+    <!-- Cabecera Large Title -->
+    <header class="ocio-header">
+      <div>
+        <p class="ocio-date" id="ocio-date">Retos diarios</p>
+        <h1 class="hig-large-title">Ocio</h1>
+      </div>
+    </header>
+
+    <!-- Aviso discreto HIG si no hay sesión activa -->
+    <section class="hig-card ocio-auth-banner" id="ocio-auth-banner" hidden aria-label="Inicio de sesión">
+      <div class="ocio-auth-banner__text">
+        <span class="ocio-auth-banner__title">Sesión no iniciada</span>
+        <span class="ocio-auth-banner__sub">Inicia sesión para guardar tus resultados en el duelo</span>
+      </div>
+      <a href="login.html" class="hig-btn hig-btn--tinted ocio-auth-banner__btn" id="ocio-auth-banner-btn">
+        Entrar
+      </a>
+    </section>
+
+    <!-- 1. Cabecera de Duelo y Rachas (Realtime daily_game_scores) -->
+    <section class="hig-card duel-card" aria-label="Marcador de pareja y racha">
+      <div class="duel-card__head">
+        <span class="duel-card__eyebrow">🏆 Duelo histórico</span>
+        <span class="duel-streak-pill tabular-nums" id="duel-streak-pill">🔥 0 días juntos</span>
+      </div>
+
+      <div class="duel-scoreboard">
+        <div class="duel-stat duel-stat--angel">
+          <span class="duel-stat__num tabular-nums" id="duel-wins-angel">0</span>
+          <span class="duel-stat__label">Ángel</span>
+        </div>
+        <div class="duel-stat">
+          <span class="duel-stat__num tabular-nums" id="duel-draws">0</span>
+          <span class="duel-stat__label">Empates</span>
+        </div>
+        <div class="duel-stat duel-stat--lily">
+          <span class="duel-stat__num tabular-nums" id="duel-wins-lily">0</span>
+          <span class="duel-stat__label">Lily</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Retos Diarios -->
+    <section class="challenges-stack" aria-label="Retos diarios">
+      <div class="hig-section-header">
+        <h2 class="hig-section-title">Retos de hoy</h2>
+      </div>
+
+      <!-- Reto Diario 1: La Palabra del Día (100% nativo) -->
+      <article class="hig-card challenge-card" aria-labelledby="word-card-title">
+        <div class="challenge-card__head">
+          <div class="challenge-card__title-group">
+            <span class="challenge-card__icon challenge-card__icon--word" aria-hidden="true">🟩</span>
+            <div>
+              <h3 class="challenge-card__title" id="word-card-title">La Palabra del Día</h3>
+              <p class="challenge-card__sub">5 letras · 6 intentos · Español</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="challenge-players">
+          <div class="player-score-pill player-score-pill--angel">
+            <span class="player-score-pill__name">Ángel</span>
+            <span class="player-score-pill__val player-score-pill__val--pending tabular-nums" id="word-status-angel">Pendiente</span>
+          </div>
+          <div class="player-score-pill player-score-pill--lily">
+            <span class="player-score-pill__name">Lily</span>
+            <span class="player-score-pill__val player-score-pill__val--pending tabular-nums" id="word-status-lily">Pendiente</span>
+          </div>
+        </div>
+
+        <!-- Anti-spoiler: solo se muestra cuando tú has terminado hoy -->
+        <p class="spoiler-lock-note" id="word-spoiler-note" hidden>
+          🔒 Termina tu partida de hoy para desbloquear la cuadrícula de tu pareja.
+        </p>
+
+        <div class="spoiler-compare" id="word-compare-box" hidden>
+          <div class="spoiler-compare__col">
+            <span class="spoiler-compare__label">Ángel</span>
+            <pre class="spoiler-compare__grid" id="word-grid-angel">—</pre>
+          </div>
+          <div class="spoiler-compare__col">
+            <span class="spoiler-compare__label">Lily</span>
+            <pre class="spoiler-compare__grid" id="word-grid-lily">—</pre>
+          </div>
+        </div>
+
+        <div class="challenge-actions">
+          <button type="button" class="hig-btn hig-btn--primary" id="open-word-game-btn">
+            Jugar hoy
+          </button>
+        </div>
+      </article>
+
+      <!-- Reto Diario 2: Apalabras (Lanzador + Tracker) -->
+      <article class="hig-card challenge-card" aria-labelledby="apalabras-card-title">
+        <div class="challenge-card__head">
+          <div class="challenge-card__title-group">
+            <span class="challenge-card__icon challenge-card__icon--apalabras" aria-hidden="true">🔤</span>
+            <div>
+              <h3 class="challenge-card__title" id="apalabras-card-title">Apalabras</h3>
+              <p class="challenge-card__sub">Adivina la palabra secreta por cercanía</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="challenge-players">
+          <div class="player-score-pill player-score-pill--angel">
+            <span class="player-score-pill__name">Ángel</span>
+            <span class="player-score-pill__val player-score-pill__val--pending tabular-nums" id="apalabras-status-angel">Pendiente</span>
+          </div>
+          <div class="player-score-pill player-score-pill--lily">
+            <span class="player-score-pill__name">Lily</span>
+            <span class="player-score-pill__val player-score-pill__val--pending tabular-nums" id="apalabras-status-lily">Pendiente</span>
+          </div>
+        </div>
+
+        <div class="challenge-actions">
+          <a
+            href="https://apalabras.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hig-btn hig-btn--primary"
+          >
+            Abrir Apalabras ↗
+          </a>
+          <button type="button" class="hig-btn hig-btn--tinted" id="open-apalabras-sheet-btn">
+            Anotar
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 3. Clásicos (Colapsable, plegado por defecto) -->
+    <details class="hig-card clasicos-details" id="clasicos-details">
+      <summary class="clasicos-summary">
+        <span class="clasicos-summary__left">
+          <span class="clasicos-summary__icon" aria-hidden="true">🎮</span>
+          <span class="hig-list-row__body">
+            <span class="hig-list-row__title">Clásicos</span>
+            <span class="hig-list-row__subtitle">3 en Raya, Parchís y Cartas de Memoria</span>
+          </span>
+        </span>
+        <span class="clasicos-summary__chev" aria-hidden="true">›</span>
+      </summary>
+
+      <div class="clasicos-list">
+        <a href="3enraya.html" class="hig-list-row hig-list-row--interactive clasico-row">
+          <span class="clasicos-summary__left">
+            <span class="clasicos-summary__icon" aria-hidden="true">❌</span>
+            <span class="hig-list-row__body">
+              <span class="hig-list-row__title">3 en Raya</span>
+              <span class="hig-list-row__subtitle">Partidas en tiempo real con marcador</span>
+            </span>
+          </span>
+          <span class="clasicos-summary__chev" aria-hidden="true">›</span>
+        </a>
+
+        <a href="parchis.html" class="hig-list-row hig-list-row--interactive clasico-row">
+          <span class="clasicos-summary__left">
+            <span class="clasicos-summary__icon" aria-hidden="true">🎲</span>
+            <span class="hig-list-row__body">
+              <span class="hig-list-row__title">Parchís</span>
+              <span class="hig-list-row__subtitle">Tablero clásico interactivo</span>
+            </span>
+          </span>
+          <span class="clasicos-summary__chev" aria-hidden="true">›</span>
+        </a>
+
+        <a href="cartas.html" class="hig-list-row hig-list-row--interactive clasico-row">
+          <span class="clasicos-summary__left">
+            <span class="clasicos-summary__icon" aria-hidden="true">🃏</span>
+            <span class="hig-list-row__body">
+              <span class="hig-list-row__title">Cartas de Memoria</span>
+              <span class="hig-list-row__subtitle">Encuentra las parejas con vuestras fotos</span>
+            </span>
+          </span>
+          <span class="clasicos-summary__chev" aria-hidden="true">›</span>
+        </a>
+      </div>
+    </details>
+  </main>
+
+  <!-- ======================================================================
+       VISTA FULLSCREEN: LA PALABRA DEL DÍA (5×6 + Teclado QWERTY con Ñ)
+       ====================================================================== -->
+  <section
+    class="word-overlay"
+    id="word-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="word-overlay-title"
+  >
+    <header class="word-overlay__header">
+      <button type="button" class="hig-btn hig-btn--plain" id="close-word-overlay">
+        ‹ Ocio
+      </button>
+      <div class="word-overlay__title-wrap">
+        <h2 class="word-overlay__title" id="word-overlay-title">Palabra del Día</h2>
+        <span class="word-overlay__date" id="word-overlay-date">Hoy</span>
+      </div>
+      <span style="width: 64px;" aria-hidden="true"></span>
+    </header>
+
+    <div class="word-overlay__main">
+      <div class="word-board" id="word-board" aria-label="Tablero de 5 letras por 6 intentos"></div>
+
+      <div class="hig-card word-result-banner" id="word-result-banner" hidden>
+        <p class="word-result-banner__title" id="word-result-title"></p>
+        <p class="word-result-banner__sub" id="word-result-sub"></p>
+        <button type="button" class="hig-btn hig-btn--tinted hig-btn--block" id="word-copy-btn">
+          📋 Copiar resultado
+        </button>
+      </div>
+    </div>
+
+    <div class="word-keyboard" id="word-keyboard" role="group" aria-label="Teclado español"></div>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET: REGISTRAR RESULTADO DE APALABRAS
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-apalabras"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-apalabras"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-apalabras-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-apalabras-title">Resultado de Apalabras</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <form id="form-apalabras">
+      <div class="hig-sheet__body">
+        <div class="hig-field">
+          <div class="paste-head-row">
+            <label class="hig-field__label" for="apalabras-paste">Pegar resultado copiado</label>
+            <button type="button" class="paste-mini-btn" id="apalabras-paste-btn">
+              📋 Pegar
+            </button>
+          </div>
+          <textarea
+            id="apalabras-paste"
+            class="hig-textarea"
+            placeholder="Pega aquí el texto que copiaste al terminar en Apalabras…"
+          ></textarea>
+          <p class="parser-status" id="apalabras-parser-status" hidden></p>
+        </div>
+
+        <label class="hig-toggle-row" for="apalabras-solved">
+          <span class="hig-toggle-row__label">✅ ¿Acertaste la palabra?</span>
+          <span class="hig-switch">
+            <input type="checkbox" id="apalabras-solved" checked />
+            <span class="hig-switch__track"></span>
+          </span>
+        </label>
+
+        <div class="stepper-row">
+          <span class="stepper-row__label">Intentos</span>
+          <div class="stepper-controls">
+            <button type="button" class="stepper-btn" id="apalabras-attempts-dec" aria-label="Restar intento">−</button>
+            <span class="stepper-val tabular-nums" id="apalabras-attempts-val">10</span>
+            <button type="button" class="stepper-btn" id="apalabras-attempts-inc" aria-label="Sumar intento">+</button>
+          </div>
+        </div>
+
+        <div class="stepper-row">
+          <span class="stepper-row__label">Pistas usadas</span>
+          <div class="stepper-controls">
+            <button type="button" class="stepper-btn" id="apalabras-hints-dec" aria-label="Restar pista">−</button>
+            <span class="stepper-val tabular-nums" id="apalabras-hints-val">0</span>
+            <button type="button" class="stepper-btn" id="apalabras-hints-inc" aria-label="Sumar pista">+</button>
+          </div>
+        </div>
+
+        <a
+          href="login.html"
+          id="apalabras-login-cta"
+          class="hig-btn hig-btn--tinted hig-btn--block"
+          hidden
+        >
+          Inicia sesión para guardar tu puntuación
+        </a>
+      </div>
+
+      <footer class="hig-sheet__footer">
+        <button type="submit" class="hig-btn hig-btn--primary hig-btn--block" id="apalabras-submit-btn">
+          Guardar resultado
+        </button>
+      </footer>
+    </form>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET: AVISO DE SESIÓN ANTES DE JUGAR / ANOTAR
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-ocio-auth"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-ocio-auth"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-ocio-auth-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-ocio-auth-title">Inicia sesión primero</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <div class="hig-sheet__body">
+      <p class="hig-muted" id="sheet-ocio-auth-msg" style="margin: 0;">
+        Inicia sesión como Ángel o Lily para que tu puntuación se guarde en el duelo y sume a vuestra racha.
+      </p>
+    </div>
+
+    <footer class="hig-sheet__footer">
+      <a
+        href="login.html"
+        class="hig-btn hig-btn--primary hig-btn--block"
+        id="sheet-ocio-auth-login"
+      >
+        Ir a iniciar sesión
+      </a>
+      <button
+        type="button"
+        class="hig-btn hig-btn--secondary hig-btn--block"
+        id="sheet-ocio-auth-local"
+      >
+        Jugar solo en local
+      </button>
+    </footer>
+  </section>
+
+  <script type="module" src="js/ocio.js"></script>
+</body>
+</html>

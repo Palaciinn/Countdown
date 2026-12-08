@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" id="theme-color-meta" />
+
+  <title>Hogar — Home OS</title>
+
+  <!-- PWA & iOS Standalone -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Home OS" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Tema inmediato antes del primer pintado -->
+  <script src="theme.js"></script>
+
+  <!-- Design System Apple HIG + estilos de Hogar -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/hig.css" />
+  <link rel="stylesheet" href="css/hogar.css" />
+</head>
+
+<body class="hig-app" data-active-tab="hogar">
+  <main class="hig-page">
+    <!-- Cabecera Large Title + Botón contextual "+ Añadir" -->
+    <header class="hogar-header">
+      <h1 class="hig-large-title">Hogar</h1>
+      <button type="button" class="hogar-add-btn" id="hogar-primary-add" aria-label="Añadir elemento">
+        <span aria-hidden="true">＋</span>
+        <span id="hogar-primary-add-label">Producto</span>
+      </button>
+    </header>
+
+    <!-- Navegación interna fija: Segmented Control (Compra, Tareas, Menú, Gastos) -->
+    <div class="hogar-sticky-nav">
+      <div class="hig-segmented" role="tablist" aria-label="Secciones del hogar" id="hogar-segmented">
+        <button
+          type="button"
+          class="hig-segmented__btn is-active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-compra"
+          data-hogar-tab="compra"
+        >
+          Compra
+        </button>
+        <button
+          type="button"
+          class="hig-segmented__btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-tareas"
+          data-hogar-tab="tareas"
+        >
+          Tareas
+        </button>
+        <button
+          type="button"
+          class="hig-segmented__btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-menu"
+          data-hogar-tab="menu"
+        >
+          Menú
+        </button>
+        <button
+          type="button"
+          class="hig-segmented__btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-gastos"
+          data-hogar-tab="gastos"
+        >
+          Gastos
+        </button>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         SECCIÓN 1: COMPRA (Realtime)
+         ==================================================================== -->
+    <section id="panel-compra" class="hogar-panel" role="tabpanel" aria-label="Lista de la compra">
+      <!-- Barra horizontal de Frecuentes -->
+      <div class="frecuentes-wrap" id="frecuentes-wrap" hidden>
+        <div class="hig-section-header">
+          <h2 class="hig-section-title">Frecuentes</h2>
+        </div>
+        <div class="frecuentes-strip" id="frecuentes-strip" aria-label="Productos frecuentes"></div>
+      </div>
+
+      <!-- Lista principal agrupada por categorías -->
+      <div class="compra-groups" id="compra-groups" aria-live="polite"></div>
+
+      <!-- Comprados colapsables + Limpiar comprados -->
+      <div class="bought-section" id="bought-section" hidden>
+        <div class="bought-header">
+          <button
+            type="button"
+            class="bought-toggle-btn"
+            id="bought-toggle-btn"
+            aria-expanded="false"
+            aria-controls="bought-list"
+          >
+            <span class="bought-toggle-btn__chev" aria-hidden="true">›</span>
+            <span id="bought-toggle-label">Comprados (0)</span>
+          </button>
+          <button type="button" class="bought-clear-btn" id="bought-clear-btn">
+            Limpiar comprados
+          </button>
+        </div>
+        <ul class="hig-list" id="bought-list" hidden></ul>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECCIÓN 2: TAREAS (Rutinas de casa + Recados puntuales)
+         ==================================================================== -->
+    <section id="panel-tareas" class="hogar-panel" role="tabpanel" aria-label="Tareas del hogar" hidden>
+      <div>
+        <div class="hig-section-header">
+          <h2 class="hig-section-title">Rutinas de casa</h2>
+        </div>
+        <ul class="hig-list" id="rutinas-list" aria-live="polite"></ul>
+      </div>
+
+      <div>
+        <div class="hig-section-header">
+          <h2 class="hig-section-title">Recados puntuales</h2>
+        </div>
+        <ul class="hig-list" id="hogar-recados-list" aria-live="polite"></ul>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECCIÓN 3: MENÚ SEMANAL (Lunes a Domingo + Recetas)
+         ==================================================================== -->
+    <section id="panel-menu" class="hogar-panel" role="tabpanel" aria-label="Menú semanal" hidden>
+      <div class="menu-days" id="menu-days-list" aria-live="polite"></div>
+    </section>
+
+    <!-- ====================================================================
+         SECCIÓN 4: GASTOS COMPARTIDOS
+         ==================================================================== -->
+    <section id="panel-gastos" class="hogar-panel" role="tabpanel" aria-label="Gastos compartidos" hidden>
+      <div class="hig-card gastos-summary">
+        <div class="month-nav">
+          <button type="button" class="hig-icon-btn" id="gastos-prev-month" aria-label="Mes anterior">
+            ‹
+          </button>
+          <span class="month-nav__label" id="gastos-month-label">—</span>
+          <button type="button" class="hig-icon-btn" id="gastos-next-month" aria-label="Mes siguiente">
+            ›
+          </button>
+        </div>
+
+        <div class="gastos-total-block">
+          <span class="gastos-total-block__label">Gasto total del hogar</span>
+          <span class="gastos-total-block__amount tabular-nums" id="gastos-total-amount">0,00 €</span>
+        </div>
+
+        <div class="gastos-split-grid">
+          <div class="gastos-payer-box">
+            <span class="gastos-payer-box__name">🩵 Pagó Ángel</span>
+            <span class="gastos-payer-box__val tabular-nums" id="gastos-angel-total">0,00 €</span>
+          </div>
+          <div class="gastos-payer-box">
+            <span class="gastos-payer-box__name">🌸 Pagó Lily</span>
+            <span class="gastos-payer-box__val tabular-nums" id="gastos-lily-total">0,00 €</span>
+          </div>
+        </div>
+
+        <div class="gastos-balance-banner gastos-balance-banner--even tabular-nums" id="gastos-balance-banner">
+          Estáis en paz ✨
+        </div>
+      </div>
+
+      <div>
+        <div class="hig-section-header">
+          <h2 class="hig-section-title">Movimientos del mes</h2>
+        </div>
+        <ul class="hig-list" id="gastos-list" aria-live="polite"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 1: Añadir Producto a la Compra
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-compra"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-compra"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-compra-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-compra-title">Nuevo producto</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <form id="form-compra">
+      <div class="hig-sheet__body">
+        <div class="hig-field">
+          <label class="hig-field__label" for="compra-nombre">Producto</label>
+          <input
+            type="text"
+            id="compra-nombre"
+            class="hig-input"
+            maxlength="80"
+            placeholder="Ej. Leche entera, Aguacates…"
+            required
+          />
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="compra-categoria">Categoría</label>
+          <select id="compra-categoria" class="hig-select">
+            <option value="Fruta y Verdura">🥬 Fruta y Verdura</option>
+            <option value="Lácteos y Huevos">🥛 Lácteos y Huevos</option>
+            <option value="Carne y Pescado">🥩 Carne y Pescado</option>
+            <option value="Despensa">🥫 Despensa</option>
+            <option value="Limpieza">🧽 Limpieza</option>
+            <option value="Otros" selected>📦 Otros</option>
+          </select>
+        </div>
+
+        <label class="hig-toggle-row" for="compra-frecuente">
+          <span class="hig-toggle-row__label">⭐ Guardar como frecuente</span>
+          <span class="hig-switch">
+            <input type="checkbox" id="compra-frecuente" />
+            <span class="hig-switch__track"></span>
+          </span>
+        </label>
+      </div>
+
+      <footer class="hig-sheet__footer">
+        <button type="submit" class="hig-btn hig-btn--primary hig-btn--block" id="compra-submit-btn">
+          Añadir a la lista
+        </button>
+      </footer>
+    </form>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 2: Nueva Rutina de Casa o Recado Puntual
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-tarea"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-tarea"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-tarea-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-tarea-title">Nueva tarea</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <div class="hig-sheet__body">
+      <div class="hig-segmented" role="tablist" aria-label="Tipo de tarea">
+        <button
+          type="button"
+          class="hig-segmented__btn is-active"
+          role="tab"
+          aria-selected="true"
+          data-tarea-mode="rutina"
+        >
+          Rutina de casa
+        </button>
+        <button
+          type="button"
+          class="hig-segmented__btn"
+          role="tab"
+          aria-selected="false"
+          data-tarea-mode="recado"
+        >
+          Recado puntual
+        </button>
+      </div>
+
+      <!-- Formulario Rutina -->
+      <form id="form-rutina" class="sheet-form">
+        <div class="hig-field">
+          <label class="hig-field__label" for="rutina-titulo">Nombre de la rutina</label>
+          <input
+            type="text"
+            id="rutina-titulo"
+            class="hig-input"
+            maxlength="80"
+            placeholder="Ej. Cambiar sábanas, Limpiar baño…"
+            required
+          />
+        </div>
+
+        <div class="hig-field">
+          <span class="hig-field__label">Icono</span>
+          <input type="hidden" id="rutina-icono" value="🧹" />
+          <div class="icon-picker-grid" id="rutina-icon-grid"></div>
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="rutina-frecuencia">Frecuencia (cada cuántos días)</label>
+          <div class="freq-presets" id="rutina-freq-presets">
+            <button type="button" class="mini-pill-btn" data-freq-days="1">Diaria</button>
+            <button type="button" class="mini-pill-btn" data-freq-days="3">3 días</button>
+            <button type="button" class="mini-pill-btn is-selected" data-freq-days="7">Semanal</button>
+            <button type="button" class="mini-pill-btn" data-freq-days="14">Quincenal</button>
+            <button type="button" class="mini-pill-btn" data-freq-days="30">Mensual</button>
+          </div>
+          <input
+            type="number"
+            id="rutina-frecuencia"
+            class="hig-input tabular-nums"
+            min="1"
+            max="365"
+            value="7"
+            inputmode="numeric"
+            required
+          />
+        </div>
+
+        <button type="submit" class="hig-btn hig-btn--primary hig-btn--block" id="rutina-submit-btn">
+          Guardar rutina
+        </button>
+      </form>
+
+      <!-- Formulario Recado Puntual -->
+      <form id="form-hogar-recado" class="sheet-form" hidden>
+        <div class="hig-field">
+          <span class="hig-field__label">Asignado a</span>
+          <input type="hidden" id="hogar-recado-owner" value="Angel" />
+          <div class="hig-segmented" role="tablist" aria-label="Persona asignada">
+            <button
+              type="button"
+              class="hig-segmented__btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-hogar-recado-owner="Angel"
+            >
+              🩵 Ángel
+            </button>
+            <button
+              type="button"
+              class="hig-segmented__btn"
+              role="tab"
+              aria-selected="false"
+              data-hogar-recado-owner="Lily"
+            >
+              🌸 Lily
+            </button>
+          </div>
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="hogar-recado-texto">Recado</label>
+          <input
+            type="text"
+            id="hogar-recado-texto"
+            class="hig-input"
+            maxlength="140"
+            placeholder="Ej. Recoger paquete, llevar ropa al tinte…"
+            required
+          />
+        </div>
+
+        <button type="submit" class="hig-btn hig-btn--primary hig-btn--block" id="hogar-recado-submit-btn">
+          Añadir recado
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 3: Editor de Slot del Menú Semanal + Recetas
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-menu"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-menu"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-menu-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-menu-title">Editar menú</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <form id="form-menu">
+      <div class="hig-sheet__body">
+        <div class="hig-field" id="menu-recetas-wrap" hidden>
+          <span class="hig-field__label">Elegir de recetas guardadas</span>
+          <div class="recetas-chips" id="menu-recetas-chips"></div>
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="menu-plato-input">Plato</label>
+          <input
+            type="text"
+            id="menu-plato-input"
+            class="hig-input"
+            maxlength="100"
+            placeholder="Ej. Pasta al pesto, Salmón al horno…"
+          />
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="menu-ingredientes-input">
+            Ingredientes (separados por comas o líneas)
+          </label>
+          <textarea
+            id="menu-ingredientes-input"
+            class="hig-textarea"
+            placeholder="Ej. Macarrones, Albahaca, Parmesano, Piñones"
+          ></textarea>
+        </div>
+
+        <label class="hig-toggle-row" for="menu-save-receta">
+          <span class="hig-toggle-row__label">📖 Guardar como receta</span>
+          <span class="hig-switch">
+            <input type="checkbox" id="menu-save-receta" />
+            <span class="hig-switch__track"></span>
+          </span>
+        </label>
+
+        <button
+          type="button"
+          class="hig-btn hig-btn--tinted hig-btn--block"
+          id="menu-send-compra-btn"
+        >
+          🛒 Enviar ingredientes a la compra
+        </button>
+      </div>
+
+      <footer class="hig-sheet__footer">
+        <div class="sheet-actions-row">
+          <button
+            type="button"
+            class="hig-btn hig-btn--destructive"
+            id="menu-clear-slot-btn"
+            hidden
+          >
+            Vaciar
+          </button>
+          <button type="submit" class="hig-btn hig-btn--primary" id="menu-submit-btn">
+            Guardar plato
+          </button>
+        </div>
+      </footer>
+    </form>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 4: Añadir Gasto Compartido
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-gasto"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-gasto"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-gasto-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-gasto-title">Nuevo gasto</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <form id="form-gasto">
+      <div class="hig-sheet__body">
+        <div class="amount-input-wrap">
+          <input
+            type="text"
+            id="gasto-importe"
+            class="amount-input-wrap__field tabular-nums"
+            inputmode="decimal"
+            placeholder="0,00"
+            autocomplete="off"
+            required
+          />
+          <span class="amount-input-wrap__currency">€</span>
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="gasto-concepto">Concepto</label>
+          <input
+            type="text"
+            id="gasto-concepto"
+            class="hig-input"
+            maxlength="100"
+            placeholder="Ej. Compra Mercadona, Luz, Cena…"
+            required
+          />
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="gasto-categoria">Categoría</label>
+          <select id="gasto-categoria" class="hig-select">
+            <option value="Supermercado">🛒 Supermercado</option>
+            <option value="Hogar">🏠 Hogar / Alquiler</option>
+            <option value="Facturas">⚡ Facturas</option>
+            <option value="Restaurantes">🍽️ Restaurantes</option>
+            <option value="Ocio">🎬 Ocio</option>
+            <option value="Transporte">🚗 Transporte</option>
+            <option value="Salud">💊 Salud</option>
+            <option value="Otros">🧾 Otros</option>
+          </select>
+        </div>
+
+        <div class="hig-field">
+          <span class="hig-field__label">Pagado por</span>
+          <input type="hidden" id="gasto-pagado-por" value="Angel" />
+          <div class="hig-segmented" role="tablist" aria-label="Quién pagó">
+            <button
+              type="button"
+              class="hig-segmented__btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-gasto-payer="Angel"
+            >
+              🩵 Ángel
+            </button>
+            <button
+              type="button"
+              class="hig-segmented__btn"
+              role="tab"
+              aria-selected="false"
+              data-gasto-payer="Lily"
+            >
+              🌸 Lily
+            </button>
+          </div>
+        </div>
+
+        <div class="hig-field">
+          <span class="hig-field__label">Reparto</span>
+          <input type="hidden" id="gasto-reparto" value="mitad" />
+          <div class="hig-segmented" role="tablist" aria-label="Tipo de reparto">
+            <button
+              type="button"
+              class="hig-segmented__btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-gasto-split="mitad"
+            >
+              50 / 50
+            </button>
+            <button
+              type="button"
+              class="hig-segmented__btn"
+              role="tab"
+              aria-selected="false"
+              data-gasto-split="todo_otro"
+            >
+              100% del otro
+            </button>
+          </div>
+        </div>
+
+        <label class="hig-toggle-row" for="gasto-fijo">
+          <span class="hig-toggle-row__label">🔁 Gasto fijo mensual</span>
+          <span class="hig-switch">
+            <input type="checkbox" id="gasto-fijo" />
+            <span class="hig-switch__track"></span>
+          </span>
+        </label>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="gasto-fecha">Fecha</label>
+          <input type="date" id="gasto-fecha" class="hig-input tabular-nums" required />
+        </div>
+      </div>
+
+      <footer class="hig-sheet__footer">
+        <button type="submit" class="hig-btn hig-btn--primary hig-btn--block" id="gasto-submit-btn">
+          Guardar gasto
+        </button>
+      </footer>
+    </form>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 5: Confirmación Destructiva HIG (Reemplaza confirm())
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-confirm"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-confirm"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="confirm-sheet-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="confirm-sheet-title">Confirmar eliminación</h2>
+    </header>
+
+    <div class="hig-sheet__body">
+      <p class="hig-muted" id="confirm-sheet-message" style="margin: 0;">
+        Esta acción no se puede deshacer.
+      </p>
+    </div>
+
+    <footer class="hig-sheet__footer">
+      <button
+        type="button"
+        class="hig-btn hig-btn--destructive hig-btn--block"
+        id="confirm-sheet-ok"
+      >
+        Eliminar
+      </button>
+      <button
+        type="button"
+        class="hig-btn hig-btn--secondary hig-btn--block"
+        data-sheet-close
+      >
+        Cancelar
+      </button>
+    </footer>
+  </section>
+
+  <script type="module" src="js/hogar.js"></script>
+</body>
+</html>

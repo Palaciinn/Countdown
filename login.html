@@ -1,535 +1,306 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <title>Iniciar sesión</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0b0f1a" id="theme-color-meta">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" id="theme-color-meta" />
 
-  <script>
-    (function () {
-      const KEY1 = "countdown-theme";
-      const KEY2 = "theme";
-      let theme = "light";   // 👉 defecto = CLARO
+  <title>Inicia sesión — Home OS</title>
 
-      try {
-        const stored1 = localStorage.getItem(KEY1);
-        const stored2 = localStorage.getItem(KEY2);
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Home OS" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
 
-        if (stored1 === "light" || stored1 === "dark") {
-          theme = stored1;
-        } else if (stored2 === "light" || stored2 === "dark") {
-          theme = stored2;
-        } else {
-          // no theme found → mantener "light"
-        }
+  <!-- Tema inmediato antes del primer pintado -->
+  <script src="theme.js"></script>
 
-        // sincronizar ambas claves
-        localStorage.setItem(KEY1, theme);
-        localStorage.setItem(KEY2, theme);
-
-      } catch (e) {
-        theme = "light";
-      }
-
-      document.documentElement.setAttribute("data-theme", theme);
-
-      const meta = document.getElementById("theme-color-meta");
-      if (meta) {
-        // 👇 mismo color que --bg en cada tema
-        meta.setAttribute("content", theme === "dark" ? "#0b0f1a" : "#f3f4f6");
-      }
-    })();
-  </script>
-
-  <style>
-  :root{
-    /* Colores base (no cambian con el tema) */
-    --blue-1: #2563eb; /* Angel */
-    --blue-2: #60a5fa;
-    --pink-1: #ec4899; /* Lily */
-    --pink-2: #f9a8d4;
-
-    /* Valores por defecto (si aún no hay data-theme) → oscuro */
-    --bg: #0b0f1a;
-    --card-bg: rgba(255,255,255,0.06);
-    --card-border: rgba(255,255,255,0.12);
-    --text: #e5e7eb;
-    --muted: #9ca3af;
-    --ok: #22c55e;
-    --err: #ef4444;
-  }
-
-  /* 🌙 Tema oscuro */
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #0b0f1a;
-    --card-bg: rgba(255,255,255,0.06);
-    --card-border: rgba(255,255,255,0.12);
-    --text: #e5e7eb;
-    --muted: #9ca3af;
-    --ok: #22c55e;
-    --err: #ef4444;
-  }
-
-  /* ☀️ Tema claro */
-  :root[data-theme="light"] {
-    color-scheme: light;
-    --bg: #f3f4f6;
-    --card-bg: #ffffff;
-    --card-border: rgba(148,163,184,0.35);
-    --text: #020617;
-    --muted: #6b7280;
-    --ok: #16a34a;
-    --err: #dc2626;
-  }
-
-  * { box-sizing: border-box; }
-  html, body { height: 100%; }
-
-  body{
-    margin: 0;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial;
-    color: var(--text);
-    /* 👇 fondo plano usando --bg para que coincida con la barra del iPhone */
-    background-color: var(--bg);
-    display: grid;
-    place-items: center;
-    padding: 24px;
-  }
-
-  .wrap{
-    width: min(920px, 100%);
-    display: grid;
-    gap: 18px;
-    justify-items: center;
-  }
-
-  h1{
-    margin: 0 0 8px 0;
-    font-weight: 800;
-    letter-spacing: .2px;
-  }
-
-  .subtitle{
-    margin: 0 0 22px 0;
-    color: var(--muted);
-    font-size: 0.95rem;
-    text-align: center;
-  }
-
-  .cards{
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0,1fr));
-    gap: 18px;
-  }
-  @media (max-width: 720px){
-    .cards{ grid-template-columns: 1fr; }
-  }
-
-  .card{
-    position: relative;
-    border: 1px solid var(--card-border);
-    border-radius: 18px;
-    background: var(--card-bg);
-    overflow: visible;
-    padding: 20px 34px 20px 20px;
-    min-height: 160px;
-    display: grid;
-    align-content: start;
-    gap: 12px;
-    cursor: pointer;
-    transform: translateZ(0);
-    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease, background .25s ease;
-    box-shadow: 0 10px 24px rgba(0,0,0,.25);
-    isolation: isolate;
-  }
-
-  /* Cartas más suaves en claro */
-  :root[data-theme="light"] .card{
-    box-shadow: 0 10px 24px rgba(148,163,184,.35);
-  }
-
-  .card:hover{
-    transform: translateY(-2px);
-    box-shadow: 0 16px 38px rgba(0,0,0,.35);
-  }
-  .card.active{
-    transform: translateY(-2px) scale(1.01);
-    z-index: 3;
-    box-shadow: 0 18px 48px rgba(0,0,0,.45);
-    border-color: rgba(255,255,255,.22);
-  }
-
-  /* Borde activo algo más suave en claro */
-  :root[data-theme="light"] .card.active{
-    box-shadow: 0 18px 40px rgba(129,140,248,.45);
-  }
-
-  .ribbon{
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(200px 120px at 20% 20%, rgba(255,255,255,.18), transparent 50%),
-                radial-gradient(300px 180px at 80% 0%, rgba(255,255,255,.12), transparent 60%);
-    opacity: .65;
-    pointer-events: none;
-    mix-blend-mode: screen;
-  }
-
-  /* Accents */
-  .card.angel{ --accent1: var(--blue-1); --accent2: var(--blue-2); }
-  .card.lily { --accent1: var(--pink-1); --accent2: var(--pink-2); }
-
-  .badge{
-    display: inline-grid;
-    place-items: center;
-    width: 42px; height: 42px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent1), var(--accent2));
-    color: white;
-    font-weight: 700;
-    box-shadow: 0 8px 18px color-mix(in oklab, var(--accent1) 45%, transparent);
-    user-select: none;
-  }
-
-  .title{
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: .2px;
-  }
-
-  .hint{
-    color: var(--muted);
-    font-size: .95rem;
-    margin-top: -6px;
-  }
-
-  .panel{
-    display: grid;
-    gap: 10px;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    margin-top: 6px;
-    padding-top: 10px;
-    border-top: 1px dashed rgba(255,255,255,.15);
-    overflow: visible;
-    max-height: 0;
-    opacity: 0;
-    transform: translateY(-6px);
-    transition: max-height .35s ease, opacity .25s ease, transform .25s ease;
-  }
-
-  /* Separador más clarito en tema claro */
-  :root[data-theme="light"] .panel{
-    border-top-color: rgba(148,163,184,.5);
-  }
-
-  .card.active .panel{
-    max-height: 160px;
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .panel input{
-    appearance: none;
-    outline: none;
-    border: 1px solid rgba(255,255,255,.2);
-    background: rgba(255,255,255,.06);
-    color: var(--text);
-    border-radius: 12px;
-    padding: 12px 14px;
-    font-size: 1rem;
-    width: 100%;
-    transition: border-color .2s ease, background .2s ease;
-  }
-
-  /* Input blanco en claro */
-  :root[data-theme="light"] .panel input{
-    background: #f9fafb;
-    border-color: rgba(148,163,184,.55);
-  }
-
-  .panel input::placeholder{ color: #cbd5e1; opacity: .6; }
-
-  .panel input:focus{
-    border-color: color-mix(in oklab, var(--accent1) 65%, white 15%);
-    background: rgba(255,255,255,.09);
-  }
-
-  :root[data-theme="light"] .panel input:focus{
-    background: #ffffff;
-  }
-
-  .btn{
-    appearance: none;
-    border: none;
-    border-radius: 12px;
-    padding: 12px 16px;
-    font-weight: 700;
-    color: white;
-    background: linear-gradient(135deg, var(--accent1), var(--accent2));
-    box-shadow: 0 6px 26px color-mix(in oklab, var(--accent1) 45%, transparent);
-    cursor: pointer;
-    transition: transform .12s ease, box-shadow .2s ease, opacity .2s ease;
-  }
-
-  .btn:hover{ transform: translateY(-1px); }
-
-  .btn:active{ transform: translateY(0); opacity: .95; }
-
-  .msg{
-    grid-column: 1 / -1;
-    margin: 0;
-    font-size: .95rem;
-    color: var(--muted);
-    min-height: 1.2em;
-  }
-
-  .msg.ok{ color: var(--ok); }
-  .msg.err{ color: var(--err); }
-
-  .footer{
-    margin-top: 8px;
-    font-size: .95rem;
-    color: var(--muted);
-    text-align: center;
-  }
-
-  .footer a{
-    color: color-mix(in oklab, var(--blue-2) 70%, white 10%);
-    text-decoration: none;
-  }
-
-  .footer a:hover{ text-decoration: underline; }
-
-  .footers{
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    margin-top: 8px;
-  }
-
-  .footers .footer{
-    margin: 0;
-    line-height: 1.3;
-  }
-
-  /* === Botón "Volver a inicio" === */
-  .back-home-btn{
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px 16px;
-    border-radius: 12px;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.18);
-    color: var(--text);
-    text-decoration: none;
-    font-weight: 700;
-    box-shadow: 0 8px 18px rgba(0,0,0,.25);
-    transition: transform .12s ease, background .2s ease, box-shadow .2s ease, opacity .2s ease;
-    margin-top: 30px;
-  }
-
-  /* Botón claro en tema claro */
-  :root[data-theme="light"] .back-home-btn{
-    background: #ffffff;
-    border-color: rgba(148,163,184,0.45);
-    color: #111827;
-    box-shadow: 0 8px 18px rgba(148,163,184,.35);
-  }
-
-  .back-home-btn:hover{
-    transform: translateY(-1px);
-    background: rgba(255,255,255,0.12);
-    box-shadow: 0 12px 22px rgba(0,0,0,.35);
-  }
-
-  :root[data-theme="light"] .back-home-btn:hover{
-    background: #f9fafb;
-    box-shadow: 0 12px 22px rgba(148,163,184,.5);
-  }
-
-  .back-home-btn:active{
-    transform: translateY(0);
-    opacity: .95;
-  }
-</style>
-
+  <!-- Design System Apple HIG + estilos de autenticación -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/hig.css" />
+  <link rel="stylesheet" href="css/auth.css" />
 </head>
-<body>
-  <div class="wrap">
-    <h1>Inicia sesión</h1>
-    <p class="subtitle">¿Quién sos ud. 🩵/🩷?</p>
 
-    <div class="cards" id="cards">
-      <!-- Angel -->
-      <section class="card angel" data-name="angel" tabindex="0" aria-label="Entrar como Angel">
-        <div class="ribbon"></div>
-        <div class="title">
-          <div class="badge">A</div>
-          <div>Angel</div>
-        </div>
-        <p class="hint">Pulsa para continuar</p>
+<body class="auth-page">
+  <main class="auth-shell">
+    <!-- Cabecera centrada limpia -->
+    <header class="auth-hero">
+      <img src="icons/icon-192.png" alt="Home OS" class="auth-app-icon" />
+      <h1 class="auth-title">Inicia sesión</h1>
+      <p class="auth-subtitle">¿Quién sos ud. 💙/💗?</p>
+    </header>
 
-        <div class="panel">
-          <input type="password" class="pass" placeholder="Contraseña" autocomplete="current-password" />
-          <button class="btn">Entrar</button>
-          <p class="msg" aria-live="polite"></p>
-        </div>
-      </section>
+    <!-- Lista Inset Grouped compacta -->
+    <section aria-label="Elegir perfil">
+      <p class="auth-group-label">Elige tu perfil</p>
+      <div class="hig-list">
+        <button
+          type="button"
+          class="hig-list-row hig-list-row--interactive auth-user-row"
+          data-login-user="angel"
+          aria-label="Entrar como Ángel"
+        >
+          <span class="auth-avatar auth-avatar--angel" aria-hidden="true">A</span>
+          <span class="hig-list-row__body">
+            <span class="hig-list-row__title">Ángel</span>
+            <span class="hig-list-row__subtitle">Cuenta personal</span>
+          </span>
+          <span class="auth-user-row__chev" aria-hidden="true">›</span>
+        </button>
 
-      <!-- Lily -->
-      <section class="card lily" data-name="lily" tabindex="0" aria-label="Entrar como Lily">
-        <div class="ribbon"></div>
-        <div class="title">
-          <div class="badge">L</div>
-          <div>Lily</div>
-        </div>
-        <p class="hint">Pulsa para continuar</p>
+        <button
+          type="button"
+          class="hig-list-row hig-list-row--interactive auth-user-row"
+          data-login-user="lily"
+          aria-label="Entrar como Lily"
+        >
+          <span class="auth-avatar auth-avatar--lily" aria-hidden="true">L</span>
+          <span class="hig-list-row__body">
+            <span class="hig-list-row__title">Lily</span>
+            <span class="hig-list-row__subtitle">Cuenta personal</span>
+          </span>
+          <span class="auth-user-row__chev" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
 
-        <div class="panel">
-          <input type="password" class="pass" placeholder="Contraseña" autocomplete="current-password" />
-          <button class="btn">Entrar</button>
-          <p class="msg" aria-live="polite"></p>
-        </div>
-      </section>
-    </div>
-
-    <div class="footers">
-      <p class="footer">¿No tienes cuenta? <a href="register.html">Regístrate</a></p>
-      <p class="footer">¿Olvidaste la contraseña?
-        <a href="https://wa.me/34633021598?text=Hola%20Mor,%20he%20olvidado%20mi%20contraseña...%20"
-           target="_blank" rel="noopener">Contactar con Mor</a>
+    <!-- Enlaces secundarios discretos -->
+    <footer class="auth-links">
+      <p class="auth-link-row">
+        ¿No tienes cuenta? <a href="register.html" id="login-register-link">Crear cuenta</a>
       </p>
-    </div>
+      <p class="auth-link-row">
+        <a
+          href="https://wa.me/34633021598?text=Hola%20Mor,%20he%20olvidado%20mi%20contrase%C3%B1a...%20"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ¿Olvidaste la contraseña?
+        </a>
+      </p>
+      <a href="index.html" class="auth-back-link" id="login-back-link">‹ Volver</a>
+    </footer>
+  </main>
 
-    <!-- Botón Volver a inicio -->
-    <a href="index.html" class="back-home-btn" aria-label="Volver a inicio">Volver a inicio</a>
+  <!-- Bottom Sheet deslizable para introducir contraseña -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-login"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-login"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-login-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <div class="auth-sheet-user">
+        <span class="auth-avatar auth-avatar--sm auth-avatar--angel" id="sheet-login-avatar" aria-hidden="true">A</span>
+        <h2 class="hig-sheet__title" id="sheet-login-title">Entrar como Ángel</h2>
+      </div>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
 
-  </div>
+    <form id="login-form">
+      <div class="hig-sheet__body">
+        <div class="hig-field">
+          <label class="hig-field__label" for="login-pass-input">Palabra clave</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="login-pass-input"
+              class="hig-input"
+              placeholder="Introduce tu contraseña…"
+              autocomplete="current-password"
+              enterkeyhint="go"
+              required
+            />
+            <button
+              type="button"
+              class="password-toggle"
+              id="login-pass-toggle"
+              aria-label="Mostrar contraseña"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p class="auth-msg" id="login-msg" aria-live="polite"></p>
+      </div>
+
+      <footer class="hig-sheet__footer">
+        <button type="submit" class="hig-btn hig-btn--primary hig-btn--block" id="login-submit-btn">
+          Entrar
+        </button>
+      </footer>
+    </form>
+  </section>
 
   <script type="module">
-    import { loginPlayer, consumePostLoginRedirect } from './auth.js';
+    import { loginPlayer } from "./auth.js";
+    import { createBottomSheet, resolveAppUrl } from "./js/nav.js";
 
-    // ==========================
-    // 🔐 Lógica de login
-    // ==========================
+    const USERS = {
+      angel: { label: "Ángel", initial: "A", avatarClass: "auth-avatar--angel", btnClass: "hig-btn--primary" },
+      lily:  { label: "Lily",  initial: "L", avatarClass: "auth-avatar--lily",  btnClass: "hig-btn--love" },
+    };
 
-    const cards = document.querySelectorAll('.card');
+    const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const EYE_OFF_SVG  = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2.8 2.8 0 0 0 2.8 2.8"/><path d="M9.9 5.6A10.4 10.4 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a17.6 17.6 0 0 1-3.1 3.9"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.8 6.5 10 6.5a10.2 10.2 0 0 0 4.6-1.1"/></svg>`;
 
-    function activateCard(card){
-      cards.forEach(c => {
-        const msg = c.querySelector('.msg');
-        if (c === card) {
-          c.classList.add('active');
-          c.querySelector('.pass')?.focus();
-          if (msg) msg.textContent = '';
-        } else {
-          c.classList.remove('active');
-          if (msg) msg.textContent = '';
-        }
-      });
+    // Redirección inteligente y segura (?return=, ?next= o postLoginRedirect)
+    function resolveSafeReturnUrl(fallback = "index.html") {
+      const params = new URLSearchParams(location.search);
+      let raw = params.get("return") || params.get("next");
+      if (!raw) {
+        try { raw = localStorage.getItem("postLoginRedirect"); } catch {}
+      }
+
+      const fallbackUrl = new URL(resolveAppUrl(fallback), location.href).href;
+      if (!raw) return fallbackUrl;
+
+      const trimmed = String(raw).trim();
+      // Bloquear esquemas externos, protocol-relative o loops a login/register
+      if (/^(https?:|javascript:|data:|\/\/)/i.test(trimmed)) return fallbackUrl;
+
+      try {
+        const candidate = trimmed.startsWith("/")
+          ? new URL(trimmed, location.origin)
+          : new URL(resolveAppUrl(trimmed), location.href);
+
+        if (candidate.origin !== location.origin) return fallbackUrl;
+        if (/\/(login|register)\.html$/i.test(candidate.pathname)) return fallbackUrl;
+        return candidate.pathname + candidate.search + candidate.hash;
+      } catch {
+        return fallbackUrl;
+      }
     }
 
-    async function handleLogin(card){
-      const name = card.dataset.name;
-      const input = card.querySelector('.pass');
-      const btn   = card.querySelector('.btn');
-      const msg   = card.querySelector('.msg');
+    const safeReturnTarget = resolveSafeReturnUrl("index.html");
 
-      if (!input || !btn || !msg) return;
+    const backLink = document.getElementById("login-back-link");
+    if (backLink) backLink.href = safeReturnTarget;
 
-      msg.classList.remove('ok', 'err');
-      const pass = input.value.trim();
+    // Propagar ?return= hacia register.html si existe
+    const params = new URLSearchParams(location.search);
+    const retParam = params.get("return") || params.get("next");
+    const regLink = document.getElementById("login-register-link");
+    if (regLink && retParam) {
+      regLink.href = `register.html?return=${encodeURIComponent(retParam)}`;
+    }
 
+    const sheetEl = document.getElementById("sheet-login");
+    const backdropEl = document.getElementById("sheet-backdrop-login");
+    const loginSheet = createBottomSheet(sheetEl, backdropEl);
+
+    const avatarEl = document.getElementById("sheet-login-avatar");
+    const titleEl = document.getElementById("sheet-login-title");
+    const form = document.getElementById("login-form");
+    const passInput = document.getElementById("login-pass-input");
+    const toggleBtn = document.getElementById("login-pass-toggle");
+    const msgEl = document.getElementById("login-msg");
+    const submitBtn = document.getElementById("login-submit-btn");
+
+    let selectedUser = "angel";
+
+    function resetPasswordVisibility() {
+      if (!passInput || !toggleBtn) return;
+      passInput.type = "password";
+      toggleBtn.setAttribute("aria-label", "Mostrar contraseña");
+      toggleBtn.setAttribute("aria-pressed", "false");
+      toggleBtn.innerHTML = EYE_OPEN_SVG;
+    }
+
+    function openUserLogin(userKey) {
+      const cfg = USERS[userKey];
+      if (!cfg) return;
+      selectedUser = userKey;
+
+      if (avatarEl) {
+        avatarEl.textContent = cfg.initial;
+        avatarEl.className = `auth-avatar auth-avatar--sm ${cfg.avatarClass}`;
+      }
+      if (titleEl) titleEl.textContent = `Entrar como ${cfg.label}`;
+      if (submitBtn) {
+        submitBtn.className = `hig-btn ${cfg.btnClass} hig-btn--block`;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Entrar";
+      }
+      if (msgEl) {
+        msgEl.textContent = "";
+        msgEl.className = "auth-msg";
+      }
+      if (passInput) passInput.value = "";
+      resetPasswordVisibility();
+
+      loginSheet?.open();
+      setTimeout(() => passInput?.focus(), 220);
+    }
+
+    document.querySelectorAll("[data-login-user]").forEach((btn) => {
+      btn.addEventListener("click", () => openUserLogin(btn.dataset.loginUser));
+    });
+
+    toggleBtn?.addEventListener("click", () => {
+      if (!passInput) return;
+      const show = passInput.type === "password";
+      passInput.type = show ? "text" : "password";
+      toggleBtn.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
+      toggleBtn.setAttribute("aria-pressed", String(show));
+      toggleBtn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      passInput.focus();
+    });
+
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pass = (passInput?.value || "").trim();
       if (!pass) {
-        msg.classList.add('err');
-        msg.textContent = 'Contraseña';
-        input.focus();
+        if (msgEl) {
+          msgEl.className = "auth-msg auth-msg--err";
+          msgEl.textContent = "Introduce tu contraseña.";
+        }
+        passInput?.focus();
         return;
       }
 
-      btn.disabled = true;
-      btn.textContent = 'Entrando...';
+      if (msgEl) {
+        msgEl.className = "auth-msg";
+        msgEl.textContent = "";
+      }
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Entrando…";
+      }
 
       try {
-        await loginPlayer({ name, passphrase: pass });
-        msg.classList.add('ok');
-        msg.textContent = 'Sesión iniciada. Redirigiendo...';
+        await loginPlayer({ name: selectedUser, passphrase: pass });
+        try { localStorage.removeItem("postLoginRedirect"); } catch {}
 
-        const redirect = consumePostLoginRedirect();
-        if (redirect) {
-          location.href = redirect;
-        } else {
-          location.href = 'index.html';
+        if (msgEl) {
+          msgEl.className = "auth-msg auth-msg--ok";
+          msgEl.textContent = "Sesión iniciada ✓";
         }
+        window.location.replace(safeReturnTarget);
       } catch (err) {
-        console.error(err);
-        msg.classList.add('err');
-        msg.textContent = 'Contraseña incorrecta';
-        btn.disabled = false;
-        btn.textContent = 'Entrar';
-        input.focus();
-        input.select();
-      }
-    }
-
-    cards.forEach(card => {
-      const panel = card.querySelector('.panel');
-      const input = card.querySelector('.pass');
-      const btn   = card.querySelector('.btn');
-
-      // Click en la tarjeta → activarla y mostrar panel
-      card.addEventListener('click', (e) => {
-        // Si ya está activa y se ha hecho click en botón o input, dejamos que lo gestionen ellos
-        if (!card.classList.contains('active')) {
-          activateCard(card);
+        console.error("Login error:", err);
+        if (msgEl) {
+          msgEl.className = "auth-msg auth-msg--err";
+          msgEl.textContent = err?.message || "Contraseña incorrecta.";
         }
-      });
-
-      // Botón Entrar
-      if (btn) {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          handleLogin(card);
-        });
-      }
-
-      // Enter dentro del input
-      if (input) {
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleLogin(card);
-          }
-        });
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Entrar";
+        }
+        passInput?.focus();
+        passInput?.select();
       }
     });
-
-    // Activar por defecto la primera tarjeta en pantallas grandes
-    if (window.matchMedia('(min-width: 721px)').matches) {
-      const first = document.querySelector('.card');
-      if (first) activateCard(first);
-    }
-
-    // Forzar que el tema sea el del localStorage (por si el navegador tira de bfcache / caché rara)
-    try {
-      const storedTheme = localStorage.getItem("countdown-theme") || localStorage.getItem("theme");
-      if (storedTheme === "light" || storedTheme === "dark") {
-        document.documentElement.setAttribute("data-theme", storedTheme);
-        const meta = document.getElementById("theme-color-meta");
-        if (meta) {
-          meta.setAttribute("content", storedTheme === "dark" ? "#0b0f1a" : "#f3f4f6");
-        }
-      }
-    } catch (e) {}
   </script>
-
-
 </body>
 </html>

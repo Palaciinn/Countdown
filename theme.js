@@ -1,72 +1,131 @@
-// ==========================
-// 🎨 Sistema de tema global (light / dark)
-// ==========================
+// ==========================================================================
+// Home OS — Sistema de tema global unificado (Light / Dark Apple HIG)
+// Compatible tanto con páginas legacy (<script src="theme.js">) como ES Modules.
+// ==========================================================================
 
-const THEME_STORAGE_KEY = "countdown-theme";
+(function () {
+  const THEME_STORAGE_KEY = "countdown-theme";
+  const LEGACY_THEME_KEY = "theme";
 
-// Meta para el color de la barra del navegador (Android, etc.)
-const themeMeta =
-  document.querySelector('meta[name="theme-color"]') ||
-  document.getElementById("theme-color-meta");
+  // Colores semánticos Apple HIG para la barra de estado PWA (theme-color)
+  const THEME_META_COLORS = {
+    light: "#F2F2F7",
+    dark: "#000000",
+  };
 
-function applyTheme(theme) {
-  const root = document.documentElement;
-
-  // Atributo que usan tus CSS: :root[data-theme="dark"] / "light"
-  root.setAttribute("data-theme", theme);
-
-  // Guardar en localStorage
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-  } catch (e) {
-    console.warn("No se pudo guardar el tema en localStorage:", e);
+  function getThemeMetaElements() {
+    return document.querySelectorAll('meta[name="theme-color"]');
   }
 
-  // Actualizar <meta name="theme-color">
-  if (themeMeta) {
-    const color = theme === "dark" ? "#0b0f1a" : "#E8CFDA";
-    themeMeta.setAttribute("content", color);
+  function getStoredTheme() {
+    try {
+      const saved =
+        localStorage.getItem(THEME_STORAGE_KEY) ||
+        localStorage.getItem(LEGACY_THEME_KEY);
+      if (saved === "light" || saved === "dark") return saved;
+    } catch {}
+    return null;
   }
 
-  // Actualizar icono/botón si existen en esta página
-  const toggleBtn = document.getElementById("theme-toggle");
-  const themeIcon = document.getElementById("theme-icon");
+  function getSystemTheme() {
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+    ) {
+      return "dark";
+    }
+    return "light";
+  }
 
-  if (toggleBtn && themeIcon) {
+  function getCurrentTheme() {
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "light" || attr === "dark") return attr;
+    return getStoredTheme() || getSystemTheme();
+  }
+
+  function syncLegacyToggleUI(theme) {
+    const toggleBtn = document.getElementById("theme-toggle");
+    const themeIcon = document.getElementById("theme-icon");
+    if (!toggleBtn) return;
+
     const isDark = theme === "dark";
-
     toggleBtn.setAttribute(
       "aria-label",
       isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"
     );
 
-    // Aquí adaptas a cómo tengas tus iconos (ejemplo con emojis)
-    themeIcon.textContent = isDark ? "🌙" : "☀️";
-  }
-}
-
-// Leer el tema guardado o poner uno por defecto
-(function initTheme() {
-  let saved = null;
-  try {
-    saved = localStorage.getItem(THEME_STORAGE_KEY);
-  } catch (e) {
-    console.warn("No se pudo leer el tema de localStorage:", e);
+    if (themeIcon) {
+      if (themeIcon.classList.contains("material-symbols-outlined")) {
+        themeIcon.textContent = isDark ? "light_mode" : "dark_mode";
+      } else {
+        themeIcon.textContent = isDark ? "🌙" : "☀️";
+      }
+    }
   }
 
-  const initialTheme = saved === "light" || saved === "dark" ? saved : "dark";
-  applyTheme(initialTheme);
-})();
+  function applyTheme(theme, { persist = true } = {}) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", resolved);
 
-// Listener del botón de cambio de tema (solo si existe en esa página)
-document.addEventListener("DOMContentLoaded", () => {
-  const toggleBtn = document.getElementById("theme-toggle");
-  if (!toggleBtn) return;
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, resolved);
+        localStorage.setItem(LEGACY_THEME_KEY, resolved);
+      } catch (e) {
+        console.warn("No se pudo guardar el tema en localStorage:", e);
+      }
+    }
 
-  toggleBtn.addEventListener("click", () => {
-    const current =
-      document.documentElement.getAttribute("data-theme") || "dark";
-    const next = current === "dark" ? "light" : "dark";
-    applyTheme(next);
+    const metaColor = THEME_META_COLORS[resolved];
+    getThemeMetaElements().forEach((meta) => {
+      meta.setAttribute("content", metaColor);
+    });
+
+    syncLegacyToggleUI(resolved);
+
+    window.dispatchEvent(
+      new CustomEvent("homeos:theme-change", { detail: { theme: resolved } })
+    );
+
+    return resolved;
+  }
+
+  function toggleTheme() {
+    const next = getCurrentTheme() === "dark" ? "light" : "dark";
+    return applyTheme(next, { persist: true });
+  }
+
+  // Inicialización inmediata (sin parpadeo de color al cargar)
+  const stored = getStoredTheme();
+  applyTheme(stored || getSystemTheme(), { persist: Boolean(stored) });
+
+  // Seguir cambios del sistema solo si el usuario no eligió un tema manualmente
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemChange = (e) => {
+      if (!getStoredTheme()) {
+        applyTheme(e.matches ? "dark" : "light", { persist: false });
+      }
+    };
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", onSystemChange);
+    }
+  }
+
+  // Soporte para botón clásico #theme-toggle si existe en la página
+  document.addEventListener("DOMContentLoaded", () => {
+    syncLegacyToggleUI(getCurrentTheme());
+    const toggleBtn = document.getElementById("theme-toggle");
+    if (toggleBtn && !toggleBtn.dataset.themeBound) {
+      toggleBtn.dataset.themeBound = "1";
+      toggleBtn.addEventListener("click", toggleTheme);
+    }
   });
-});
+
+  // API global ligera para ES Modules (p. ej. js/hoy.js)
+  window.HomeOSTheme = {
+    getTheme: getCurrentTheme,
+    applyTheme,
+    toggleTheme,
+  };
+})();

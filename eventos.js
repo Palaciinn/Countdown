@@ -1,130 +1,226 @@
 // Usamos el cliente compartido desde auth.js (mismo que en recados.js)
 import { supabase } from "./auth.js";
 
-// === Mostrar popup para añadir evento ===
-document.getElementById("open-add-event").addEventListener("click", (e) => {
-  e.preventDefault();
-  document.getElementById("event-popup").classList.remove("hidden");
-});
+// === Cumpleaños fijos compartidos entre eventos.html y Hoy ===
+export const FIXED_BIRTHDAYS = [
+  { id: "bday-angel", titulo: "Cumpleaños mor", month: 6, day: 10, fijo: true, emoji: "🎂" }, // 10 de julio
+  { id: "bday-lily", titulo: "Cumpleaños cosa", month: 4, day: 4, fijo: true, emoji: "🎂" },  // 4 de mayo
+];
 
-document.getElementById("close-popup").addEventListener("click", () => {
-  document.getElementById("event-popup").classList.add("hidden");
-});
-
-// === Añadir evento dinámico ===
-document.getElementById("add-event-btn").addEventListener("click", async () => {
-  const title = document.getElementById("event-title").value.trim();
-  const dateValue = document.getElementById("event-date").value;
-
-  if (!title || !dateValue) {
-    alert("Por favor completa todos los campos");
-    return;
+export function getNextAnnualDateMs(monthIndex, day, now = new Date()) {
+  const year = now.getFullYear();
+  let candidate = new Date(year, monthIndex, day, 0, 0, 0, 0);
+  if (candidate.getTime() <= now.getTime()) {
+    candidate = new Date(year + 1, monthIndex, day, 0, 0, 0, 0);
   }
+  return candidate.getTime();
+}
 
-  const fixedDate = new Date(dateValue);
-  const now = new Date();
-  if (fixedDate < now) {
-    fixedDate.setFullYear(now.getFullYear() + 1);
-  }
+export async function fetchEventos() {
+  return supabase
+    .from("eventos")
+    .select("*")
+    .order("fecha", { ascending: true });
+}
 
-  // Insertar en Supabase
-  const { data, error } = await supabase
+export async function createEvento({ titulo, fechaMs, fijo = false }) {
+  return supabase
     .from("eventos")
     .insert([
       {
-        titulo: String(title),
-        fecha: String(fixedDate.getTime()),
-        fijo: false,
+        titulo: String(titulo),
+        fecha: String(fechaMs),
+        fijo: Boolean(fijo),
       },
     ])
-    .select();
+    .select()
+    .single();
+}
 
-  if (error) {
-    console.error("🔴 Supabase insert error:", error);
-    alert("Error al guardar el evento: " + (error.message || JSON.stringify(error)));
-    return;
+export async function deleteEvento(id) {
+  return supabase.from("eventos").delete().eq("id", id);
+}
+
+/**
+ * Devuelve el próximo evento futuro combinando la tabla `eventos` de Supabase
+ * con los cumpleaños fijos. Si falla la red, devuelve el cumpleaños más próximo.
+ */
+export async function fetchProximoEvento() {
+  const nowMs = Date.now();
+  const candidates = FIXED_BIRTHDAYS.map((b) => ({
+    id: b.id,
+    titulo: b.titulo,
+    fechaMs: getNextAnnualDateMs(b.month, b.day),
+    fijo: true,
+    emoji: b.emoji,
+  }));
+
+  let offline = false;
+
+  try {
+    const { data, error } = await fetchEventos();
+    if (error) {
+      offline = true;
+      console.warn("No se pudieron cargar eventos de Supabase:", error);
+    } else if (Array.isArray(data)) {
+      for (const ev of data) {
+        let ms = Number(ev.fecha);
+        if (!Number.isFinite(ms)) continue;
+        if (ev.fijo && ms <= nowMs) {
+          const d = new Date(ms);
+          ms = getNextAnnualDateMs(d.getMonth(), d.getDate());
+        }
+        if (ms > nowMs) {
+          candidates.push({
+            id: ev.id,
+            titulo: ev.titulo,
+            fechaMs: ms,
+            fijo: Boolean(ev.fijo),
+            emoji: ev.fijo ? "🎂" : "🎉",
+          });
+        }
+      }
+    }
+  } catch (err) {
+    offline = true;
+    console.warn("Error de red al cargar eventos:", err);
   }
 
-  console.log("✅ Evento guardado correctamente:", data);
-  renderEvent({
-    id: data[0].id,
-    titulo: title,
-    fecha: fixedDate.getTime(),
-    fijo: false,
+  candidates.sort((a, b) => a.fechaMs - b.fechaMs);
+  return {
+    event: candidates[0] || null,
+    offline,
+  };
+}
+
+// ==========================================================================
+// Lógica específica de eventos.html (solo se ejecuta si existen sus elementos)
+// ==========================================================================
+function initEventosPage() {
+  const dynamicList = document.getElementById("event-dynamic-list");
+  if (!dynamicList) return;
+
+  const openAddBtn = document.getElementById("open-add-event");
+  const closePopupBtn = document.getElementById("close-popup");
+  const addEventBtn = document.getElementById("add-event-btn");
+  const eventPopup = document.getElementById("event-popup");
+
+  openAddBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    eventPopup?.classList.remove("hidden");
   });
 
-  document.getElementById("event-title").value = "";
-  document.getElementById("event-date").value = "";
-  document.getElementById("event-popup").classList.add("hidden");
-});
+  closePopupBtn?.addEventListener("click", () => {
+    eventPopup?.classList.add("hidden");
+  });
 
-// === Renderizar un evento en la lista dinámica ===
-function renderEvent(evento) {
-  const container = document.getElementById("event-dynamic-list");
-  const fecha = new Date(Number(evento.fecha));
-  const card = document.createElement("div");
-  card.className = "card";
+  addEventBtn?.addEventListener("click", async () => {
+    const titleInput = document.getElementById("event-title");
+    const dateInput = document.getElementById("event-date");
+    const title = titleInput?.value.trim();
+    const dateValue = dateInput?.value;
 
-  const isBirthday = evento.fijo;
-
-  card.innerHTML = `
-    <h2>${isBirthday ? "🎂" : "🎉"} ${evento.titulo}</h2>
-    <p class="date-note">${fecha.toLocaleDateString("es-ES", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    })}</p>
-    <div class="countdown"></div>
-    ${!isBirthday ? `<button class="delete-btn">🗑️ Eliminar</button>` : ""}
-  `;
-
-  container.appendChild(card);
-  iniciarCuentaAtras(card.querySelector(".countdown"), fecha.getTime());
-
-  // Botón eliminar solo para eventos dinámicos
-  if (!isBirthday) {
-    card.querySelector(".delete-btn").addEventListener("click", async () => {
-      const { error } = await supabase.from("eventos").delete().eq("id", evento.id);
-      if (error) {
-        console.error("Error al eliminar:", error);
-        alert("Error al eliminar el evento");
-      } else {
-        card.remove();
-      }
-    });
-  }
-}
-
-// === Función cuenta atrás ===
-function iniciarCuentaAtras(elemento, fechaObjetivo) {
-  const intervalo = setInterval(() => {
-    const diff = fechaObjetivo - Date.now();
-    if (diff <= 0) {
-      elemento.innerHTML = `<span>¡Completado!</span>`;
-      clearInterval(intervalo);
+    if (!title || !dateValue) {
+      alert("Por favor completa todos los campos");
       return;
     }
-    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
-    const m = Math.floor((diff / (1000 * 60)) % 60);
-    const s = Math.floor((diff / 1000) % 60);
 
-    elemento.innerHTML = `
-      <div><span class="num">${d}</span><span class="lbl">Días</span></div>
-      <div><span class="num">${h}</span><span class="lbl">Horas</span></div>
-      <div><span class="num">${m}</span><span class="lbl">Min</span></div>
-      <div><span class="num">${s}</span><span class="lbl">Seg</span></div>
+    const fixedDate = new Date(dateValue);
+    const now = new Date();
+    if (fixedDate < now) {
+      fixedDate.setFullYear(now.getFullYear() + 1);
+    }
+
+    const { data, error } = await supabase
+      .from("eventos")
+      .insert([
+        {
+          titulo: String(title),
+          fecha: String(fixedDate.getTime()),
+          fijo: false,
+        },
+      ])
+      .select();
+
+    if (error) {
+      console.error("🔴 Supabase insert error:", error);
+      alert("Error al guardar el evento: " + (error.message || JSON.stringify(error)));
+      return;
+    }
+
+    renderEvent({
+      id: data[0].id,
+      titulo: title,
+      fecha: fixedDate.getTime(),
+      fijo: false,
+    });
+
+    if (titleInput) titleInput.value = "";
+    if (dateInput) dateInput.value = "";
+    eventPopup?.classList.add("hidden");
+  });
+
+  function renderEvent(evento) {
+    const fecha = new Date(Number(evento.fecha));
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const isBirthday = evento.fijo;
+
+    card.innerHTML = `
+      <h2>${isBirthday ? "🎂" : "🎉"} ${evento.titulo}</h2>
+      <p class="date-note">${fecha.toLocaleDateString("es-ES", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })}</p>
+      <div class="countdown"></div>
+      ${!isBirthday ? `<button class="delete-btn">🗑️ Eliminar</button>` : ""}
     `;
-  }, 1000);
-}
 
-// === Inicializar cumpleaños y cargar eventos Supabase ===
-window.addEventListener("DOMContentLoaded", async () => {
-  // 1️⃣ Inicializar cumpleaños fijos (los que vienen en el HTML con data-date)
+    dynamicList.appendChild(card);
+    iniciarCuentaAtras(card.querySelector(".countdown"), fecha.getTime());
+
+    if (!isBirthday) {
+      card.querySelector(".delete-btn")?.addEventListener("click", async () => {
+        const { error } = await supabase.from("eventos").delete().eq("id", evento.id);
+        if (error) {
+          console.error("Error al eliminar:", error);
+          alert("Error al eliminar el evento");
+        } else {
+          card.remove();
+        }
+      });
+    }
+  }
+
+  function iniciarCuentaAtras(elemento, fechaObjetivo) {
+    const intervalo = setInterval(() => {
+      const diff = fechaObjetivo - Date.now();
+      if (diff <= 0) {
+        elemento.innerHTML = `<span>¡Completado!</span>`;
+        clearInterval(intervalo);
+        return;
+      }
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / (1000 * 60)) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+
+      elemento.innerHTML = `
+        <div><span class="num">${d}</span><span class="lbl">Días</span></div>
+        <div><span class="num">${h}</span><span class="lbl">Horas</span></div>
+        <div><span class="num">${m}</span><span class="lbl">Min</span></div>
+        <div><span class="num">${s}</span><span class="lbl">Seg</span></div>
+      `;
+    }, 1000);
+  }
+
+  // 1) Inicializar cumpleaños fijos en eventos.html
   document.querySelectorAll(".countdown[data-date]").forEach((el) => {
-    let targetDate = new Date(el.dataset.date);
+    const targetDate = new Date(el.dataset.date);
     const now = new Date();
     if (targetDate < now) {
       targetDate.setFullYear(now.getFullYear() + 1);
@@ -132,16 +228,14 @@ window.addEventListener("DOMContentLoaded", async () => {
     iniciarCuentaAtras(el, targetDate.getTime());
   });
 
-  // 2️⃣ Cargar eventos guardados en Supabase ordenados por fecha ascendente
-  const { data, error } = await supabase
-    .from("eventos")
-    .select("*")
-    .order("fecha", { ascending: true });
+  // 2) Cargar eventos guardados en Supabase
+  fetchEventos().then(({ data, error }) => {
+    if (error) {
+      console.error("Error al cargar eventos:", error);
+      return;
+    }
+    (data || []).forEach((evento) => renderEvent(evento));
+  });
+}
 
-  if (error) {
-    console.error("Error al cargar eventos:", error);
-    return;
-  }
-
-  data.forEach((evento) => renderEvent(evento));
-});
+window.addEventListener("DOMContentLoaded", initEventosPage);

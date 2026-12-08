@@ -1,6 +1,18 @@
 /* ================================
-   🌗 Feedback: soporte light / dark
+   🌗 Feedback: soporte light / dark (sobre css/tokens.css)
    ================================ */
+
+:root {
+  --bg: var(--bg-primary);
+  --bg-color: var(--bg-primary);
+  --card-bg: var(--bg-surface);
+  --card-border: var(--material-border);
+  --text: var(--label-primary);
+  --muted: var(--label-secondary);
+  --accent-color: var(--accent);
+  --ok: var(--status-ok);
+  --err: var(--status-danger);
+}
 
 body {
   margin: 0;
@@ -60,7 +72,7 @@ body {
   width: 80%;
   border-radius: 8px;
   border: 1px solid var(--card-border);
-  background-color: rgba(15, 23, 42, 0.3);
+  background-color: var(--fill-quaternary);
   color: var(--text);
   text-align: center;
   font-size: 1rem;
@@ -135,7 +147,7 @@ body {
   font-size: 1rem;
   border-radius: 10px;
   border: 1px solid var(--card-border);
-  background-color: rgba(15, 23, 42, 0.3);
+  background-color: var(--fill-quaternary);
   color: var(--text);
 }
 

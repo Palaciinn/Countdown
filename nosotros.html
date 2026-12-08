@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" id="theme-color-meta" />
+
+  <title>Nosotros — Home OS</title>
+
+  <!-- PWA & iOS Standalone -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Home OS" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Tema inmediato antes del primer pintado -->
+  <script src="theme.js"></script>
+
+  <!-- Design System Apple HIG + estilos de Nosotros -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/hig.css" />
+  <link rel="stylesheet" href="css/nosotros.css" />
+</head>
+
+<body class="hig-app" data-active-tab="nosotros">
+  <main class="hig-page">
+    <!-- Cabecera Large Title + Botón contextual -->
+    <header class="nosotros-header">
+      <h1 class="hig-large-title">Nosotros</h1>
+      <button type="button" class="nosotros-add-btn" id="nosotros-primary-add" aria-label="Añadir elemento">
+        <span aria-hidden="true">＋</span>
+        <span id="nosotros-primary-add-label">Recuerdo</span>
+      </button>
+    </header>
+
+    <!-- Navegación interna fija: Segmented Control (Recuerdos, Wishlist, Fechas) -->
+    <div class="nosotros-sticky-nav">
+      <div class="hig-segmented" role="tablist" aria-label="Secciones de Nosotros" id="nosotros-segmented">
+        <button
+          type="button"
+          class="hig-segmented__btn is-active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-recuerdos"
+          data-nosotros-tab="recuerdos"
+        >
+          Recuerdos
+        </button>
+        <button
+          type="button"
+          class="hig-segmented__btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-wishlist"
+          data-nosotros-tab="wishlist"
+        >
+          Wishlist
+        </button>
+        <button
+          type="button"
+          class="hig-segmented__btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-fechas"
+          data-nosotros-tab="fechas"
+        >
+          Fechas
+        </button>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         SECCIÓN 1: RECUERDOS (media_galeria + bucket galeria)
+         ==================================================================== -->
+    <section id="panel-recuerdos" class="nosotros-panel" role="tabpanel" aria-label="Galería de recuerdos">
+      <div class="photos-meta-bar">
+        <h2 class="hig-section-title">Nuestra galería</h2>
+        <span class="hig-muted tabular-nums" id="recuerdos-count" style="font-size: 0.8125rem;">0 recuerdos</span>
+      </div>
+
+      <div id="recuerdos-grid-wrap" aria-live="polite"></div>
+    </section>
+
+    <!-- ====================================================================
+         SECCIÓN 2: WISHLIST (Realtime wishlist_items)
+         ==================================================================== -->
+    <section id="panel-wishlist" class="nosotros-panel" role="tabpanel" aria-label="Lista de deseos y planes" hidden>
+      <div class="filter-strip" id="wishlist-filter-strip" role="tablist" aria-label="Filtrar por categoría"></div>
+
+      <ul class="hig-list" id="wishlist-pending-list" aria-live="polite"></ul>
+
+      <div class="done-section" id="wishlist-done-section" hidden>
+        <button
+          type="button"
+          class="done-toggle-btn"
+          id="wishlist-done-toggle"
+          aria-expanded="false"
+          aria-controls="wishlist-done-list"
+        >
+          <span class="done-toggle-btn__chev" aria-hidden="true">›</span>
+          <span id="wishlist-done-label">Cumplidos (0)</span>
+        </button>
+        <ul class="hig-list" id="wishlist-done-list" hidden></ul>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECCIÓN 3: FECHAS E HITOS (eventos.js + cumpleaños + Archivo)
+         ==================================================================== -->
+    <section id="panel-fechas" class="nosotros-panel" role="tabpanel" aria-label="Próximas fechas e hitos" hidden>
+      <div class="fechas-list" id="fechas-list" aria-live="polite"></div>
+
+      <!-- Archivo de nuestra historia -->
+      <div class="archive-section">
+        <div class="hig-section-header">
+          <h2 class="hig-section-title">Archivo de nuestra historia</h2>
+        </div>
+        <div class="hig-list">
+          <a href="kms.html" class="hig-list-row hig-list-row--interactive archive-row">
+            <span class="archive-row__left">
+              <span class="archive-row__icon" aria-hidden="true">📍</span>
+              <span class="hig-list-row__body">
+                <span class="hig-list-row__title">Calculadora de kilómetros</span>
+                <span class="hig-list-row__subtitle">Cuando contábamos la distancia entre nosotros</span>
+              </span>
+            </span>
+            <span class="archive-row__chev" aria-hidden="true">›</span>
+          </a>
+
+          <a href="regalo.html" class="hig-list-row hig-list-row--interactive archive-row">
+            <span class="archive-row__left">
+              <span class="archive-row__icon" aria-hidden="true">🎁</span>
+              <span class="hig-list-row__body">
+                <span class="hig-list-row__title">La pregunta original</span>
+                <span class="hig-list-row__subtitle">Donde empezó todo</span>
+              </span>
+            </span>
+            <span class="archive-row__chev" aria-hidden="true">›</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       LIGHTBOX HIG FULLSCREEN (Visor de Recuerdos)
+       ====================================================================== -->
+  <div class="hig-lightbox" id="recuerdo-lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="hig-lightbox__top">
+      <button type="button" class="hig-lightbox__icon-btn" id="lightbox-close" aria-label="Cerrar visor">
+        ✕
+      </button>
+      <span class="hig-lightbox__counter tabular-nums" id="lightbox-counter">1 / 1</span>
+      <button
+        type="button"
+        class="hig-lightbox__icon-btn hig-lightbox__icon-btn--danger"
+        id="lightbox-delete"
+        aria-label="Eliminar recuerdo"
+      >
+        🗑
+      </button>
+    </div>
+
+    <div class="hig-lightbox__stage" id="lightbox-stage">
+      <button
+        type="button"
+        class="hig-lightbox__nav hig-lightbox__nav--prev"
+        id="lightbox-prev"
+        aria-label="Recuerdo anterior"
+      >
+        ‹
+      </button>
+      <img id="lightbox-img" class="hig-lightbox__media" alt="Recuerdo" hidden />
+      <video id="lightbox-video" class="hig-lightbox__media" controls playsinline webkit-playsinline hidden></video>
+      <button
+        type="button"
+        class="hig-lightbox__nav hig-lightbox__nav--next"
+        id="lightbox-next"
+        aria-label="Siguiente recuerdo"
+      >
+        ›
+      </button>
+    </div>
+
+    <div class="hig-lightbox__footer">
+      <p class="hig-lightbox__desc" id="lightbox-desc"></p>
+      <p class="hig-lightbox__date" id="lightbox-date"></p>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 1: Subir Recuerdo (Compresión WebP cliente + Vídeos)
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-recuerdo"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-recuerdo"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-recuerdo-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-recuerdo-title">Nuevo recuerdo</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <form id="form-recuerdo">
+      <div class="hig-sheet__body">
+        <label class="upload-dropzone" for="recuerdo-file-input" id="recuerdo-dropzone">
+          <input type="file" id="recuerdo-file-input" accept="image/*,video/*" hidden />
+          <span class="upload-dropzone__icon" aria-hidden="true">📸</span>
+          <span class="upload-dropzone__title" id="recuerdo-file-title">Elegir foto o vídeo</span>
+          <span class="upload-dropzone__sub" id="recuerdo-file-sub">Las fotos se optimizan automáticamente a WebP</span>
+        </label>
+
+        <div class="upload-preview" id="recuerdo-preview-wrap" hidden>
+          <div class="upload-preview__frame">
+            <img id="recuerdo-preview-img" alt="Vista previa" hidden />
+            <video id="recuerdo-preview-video" muted playsinline webkit-playsinline controls hidden></video>
+          </div>
+          <span class="hig-muted" id="recuerdo-preview-meta" style="font-size: 0.8125rem;"></span>
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="recuerdo-desc-input">Descripción (opcional)</label>
+          <input
+            type="text"
+            id="recuerdo-desc-input"
+            class="hig-input"
+            maxlength="120"
+            placeholder="Cena, viaje, momentazo…"
+          />
+        </div>
+
+        <div class="upload-progress" id="recuerdo-upload-progress" hidden>
+          <div class="upload-progress__bar">
+            <div class="upload-progress__fill" id="recuerdo-progress-fill"></div>
+          </div>
+          <span class="upload-progress__text" id="recuerdo-progress-text">Preparando…</span>
+        </div>
+
+        <a
+          href="login.html?return=nosotros.html%23recuerdos"
+          id="recuerdo-login-cta"
+          class="hig-btn hig-btn--tinted hig-btn--block"
+          hidden
+        >
+          Inicia sesión para subir recuerdos
+        </a>
+      </div>
+
+      <footer class="hig-sheet__footer">
+        <button type="submit" class="hig-btn hig-btn--love hig-btn--block" id="recuerdo-submit-btn">
+          Subir recuerdo
+        </button>
+      </footer>
+    </form>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 2: Crear / Editar Idea en Wishlist
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-wish"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-wish"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-wish-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-wish-title">Nueva idea</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <form id="form-wish">
+      <div class="hig-sheet__body">
+        <div class="hig-field">
+          <label class="hig-field__label" for="wish-titulo-input">Título</label>
+          <input
+            type="text"
+            id="wish-titulo-input"
+            class="hig-input"
+            maxlength="100"
+            placeholder="Ej. Probar ramen del centro, Escapada a Oporto…"
+            required
+          />
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="wish-categoria-select">Categoría</label>
+          <select id="wish-categoria-select" class="hig-select">
+            <option value="Restaurantes">🍽️ Restaurantes</option>
+            <option value="Pelis y Series">🎬 Pelis y Series</option>
+            <option value="Viajes">✈️ Viajes</option>
+            <option value="Regalos">🎁 Regalos</option>
+            <option value="Planes" selected>✨ Planes</option>
+          </select>
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="wish-notas-input">Notas (opcional)</label>
+          <textarea
+            id="wish-notas-input"
+            class="hig-textarea"
+            maxlength="280"
+            placeholder="Detalles, recomendación, mejor época…"
+          ></textarea>
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="wish-enlace-input">Enlace (opcional)</label>
+          <input
+            type="url"
+            id="wish-enlace-input"
+            class="hig-input"
+            placeholder="https://…"
+            inputmode="url"
+          />
+        </div>
+      </div>
+
+      <footer class="hig-sheet__footer">
+        <div class="sheet-actions-row">
+          <button
+            type="button"
+            class="hig-btn hig-btn--destructive"
+            id="wish-delete-btn"
+            hidden
+          >
+            Eliminar
+          </button>
+          <button type="submit" class="hig-btn hig-btn--love" id="wish-submit-btn">
+            Guardar idea
+          </button>
+        </div>
+      </footer>
+    </form>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 3: Nuevo Evento / Fecha Especial
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-evento"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-evento"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="sheet-evento-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="sheet-evento-title">Nueva fecha especial</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
+
+    <form id="form-evento">
+      <div class="hig-sheet__body">
+        <div class="hig-field">
+          <label class="hig-field__label" for="evento-titulo-input">Título</label>
+          <input
+            type="text"
+            id="evento-titulo-input"
+            class="hig-input"
+            maxlength="80"
+            placeholder="Ej. Aniversario, Viaje de verano, Concierto…"
+            required
+          />
+        </div>
+
+        <div class="hig-field">
+          <label class="hig-field__label" for="evento-fecha-input">Fecha y hora</label>
+          <input
+            type="datetime-local"
+            id="evento-fecha-input"
+            class="hig-input tabular-nums"
+            required
+          />
+        </div>
+
+        <label class="hig-toggle-row" for="evento-fijo-toggle">
+          <span class="hig-toggle-row__label">🎂 Repetir cada año (fecha fija)</span>
+          <span class="hig-switch">
+            <input type="checkbox" id="evento-fijo-toggle" />
+            <span class="hig-switch__track"></span>
+          </span>
+        </label>
+      </div>
+
+      <footer class="hig-sheet__footer">
+        <button type="submit" class="hig-btn hig-btn--love hig-btn--block" id="evento-submit-btn">
+          Guardar fecha
+        </button>
+      </footer>
+    </form>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 4: Confirmación Destructiva HIG (Reemplaza confirm())
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-confirm"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-confirm"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="confirm-sheet-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="confirm-sheet-title">Confirmar eliminación</h2>
+    </header>
+
+    <div class="hig-sheet__body">
+      <p class="hig-muted" id="confirm-sheet-message" style="margin: 0;">
+        Esta acción no se puede deshacer.
+      </p>
+    </div>
+
+    <footer class="hig-sheet__footer">
+      <button
+        type="button"
+        class="hig-btn hig-btn--destructive hig-btn--block"
+        id="confirm-sheet-ok"
+      >
+        Eliminar
+      </button>
+      <button
+        type="button"
+        class="hig-btn hig-btn--secondary hig-btn--block"
+        data-sheet-close
+      >
+        Cancelar
+      </button>
+    </footer>
+  </section>
+
+  <script type="module" src="js/nosotros.js"></script>
+</body>
+</html>

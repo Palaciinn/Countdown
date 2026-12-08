@@ -1,0 +1,240 @@
+/* ==========================================================================
+   Home OS — Pantallas de Autenticación (login.html & register.html)
+   Estética Apple HIG sobre css/tokens.css y css/hig.css
+   ========================================================================== */
+
+body.auth-page {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-primary);
+  color: var(--label-primary);
+  font-family: var(--font-sans);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--space-6) + var(--safe-top))
+           max(var(--space-4), var(--safe-right))
+           calc(var(--space-6) + var(--safe-bottom))
+           max(var(--space-4), var(--safe-left));
+}
+
+.auth-shell {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Cabecera centrada con icono iOS */
+.auth-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+
+.auth-app-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: var(--shadow-floating);
+  border: 0.5px solid var(--material-border);
+  margin-bottom: var(--space-2);
+}
+
+.auth-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-1);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  color: var(--label-primary);
+}
+
+.auth-subtitle {
+  margin: 0;
+  font-size: var(--text-subhead);
+  color: var(--label-secondary);
+}
+
+/* Lista Inset Grouped de perfiles */
+.auth-group-label {
+  margin: 0 0 var(--space-2) var(--space-1);
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--label-secondary);
+}
+
+.auth-user-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 66px;
+  padding: var(--space-3) var(--space-4);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.auth-user-row:focus {
+  outline: none;
+}
+
+.auth-user-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.auth-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.auth-avatar--angel {
+  background: linear-gradient(135deg, #007AFF, #5AC8FA);
+  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28);
+}
+
+.auth-avatar--lily {
+  background: linear-gradient(135deg, #FF2D55, #FF85A1);
+  box-shadow: 0 4px 12px rgba(255, 45, 85, 0.28);
+}
+
+.auth-avatar--sm {
+  width: 32px;
+  height: 32px;
+  font-size: 0.9rem;
+}
+
+.auth-user-row__chev {
+  color: var(--label-tertiary);
+  font-size: 1.2rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* Enlaces secundarios discretos */
+.auth-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.auth-link-row {
+  margin: 0;
+  font-size: var(--text-footnote);
+  color: var(--label-secondary);
+}
+
+.auth-link-row a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--label-secondary);
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  margin-top: var(--space-1);
+}
+
+.auth-back-link:active {
+  background-color: var(--fill-quaternary);
+}
+
+/* Input de contraseña con toggle mostrar/ocultar */
+.auth-sheet-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap .hig-input {
+  padding-right: 52px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--label-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.password-toggle:focus {
+  outline: none;
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.password-toggle svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auth-msg {
+  margin: 0;
+  min-height: 18px;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--label-secondary);
+}
+
+.auth-msg--err {
+  color: var(--status-danger);
+}
+
+.auth-msg--ok {
+  color: var(--status-ok);
+}

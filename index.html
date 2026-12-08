@@ -1,204 +1,591 @@
 <!DOCTYPE html>
 <html lang="es">
-  
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="theme-color" content="#1e293b" id="theme-color-meta">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F2F7" id="theme-color-meta" />
 
-  <title>Cuenta atrás</title>
+  <title>Hoy — Home OS</title>
 
-  <!-- PWA manifest -->
-  <link rel="manifest" href="manifest.json">
+  <!-- PWA & iOS Standalone -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Home OS" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
 
-  <!-- Colores PWA -->
-  <meta name="theme-color" content="#1e293b">
+  <!-- Tema inmediato antes del primer pintado -->
+  <script src="theme.js"></script>
 
-  <!-- iOS: modo app a pantalla completa -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Countdown Lily">
-
-  <!-- Icono iOS (puedes usar el de 192 o hacer uno específico) -->
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+  <!-- Design System Apple HIG + estilos de Hoy -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/hig.css" />
+  <link rel="stylesheet" href="css/hoy.css" />
 </head>
 
-<body>
+<body class="hig-app" data-active-tab="hoy">
+  <main class="hig-page">
+    <!-- 1. Cabecera Superior: Fecha + Large Title + Acceso Perfil/Ajustes -->
+    <header class="hoy-header">
+      <div class="hoy-header__titles">
+        <p class="hoy-date" id="hoy-date">Hoy</p>
+        <h1 class="hig-large-title">Hoy</h1>
+      </div>
 
-  <!--
-  <div class="info-banner hidden" id="info-banner">
-    <div class="scroll-text">
-      ⚠️ Actualmente estamos en demanda pública por derechos de autor contra&nbsp;
-      <strong>Marta C*lleja Red...do</strong>, algunas de las funciones pueden estar afectadas. ⚠️
-    </div>
-  </div>
-  -->
+      <button
+        type="button"
+        class="hoy-profile-btn"
+        id="open-profile-sheet"
+        aria-label="Perfil y ajustes"
+        title="Perfil y ajustes"
+      >
+        <img
+          id="header-profile-avatar"
+          class="hoy-profile-btn__avatar"
+          src="fotos/1.png"
+          alt="Tu perfil"
+        />
+        <span
+          id="header-profile-badge"
+          class="hoy-profile-btn__badge hoy-profile-btn__badge--guest"
+          aria-hidden="true"
+        ></span>
+      </button>
+    </header>
 
-  <!-- Header: acceso a área de usuario -->
-   <header class="site-header" role="banner">
-    <button class="theme-toggle" id="theme-toggle" aria-label="Cambiar tema">
-      <span class="material-symbols-outlined" id="theme-icon">dark_mode</span>
-    </button>
+    <!-- 2. Status Pills de Pareja (Realtime `partner_status`) -->
+    <section class="hoy-status-grid" aria-label="Estado de pareja en tiempo real">
+      <button
+        type="button"
+        class="status-pill status-pill--angel"
+        id="status-pill-angel"
+        aria-label="Estado de Ángel"
+      >
+        <span class="status-pill__avatar-wrap">
+          <img class="status-pill__avatar" data-status-avatar src="fotos/1.png" alt="Ángel" />
+          <span class="status-pill__emoji" data-status-emoji aria-hidden="true">✨</span>
+        </span>
+        <span class="status-pill__content">
+          <span class="status-pill__name-row">
+            <span class="status-pill__name" data-status-name>Angel</span>
+            <span class="status-pill__video-dot" data-status-video-dot hidden aria-label="Tiene clip">▶</span>
+          </span>
+          <span class="status-pill__label" data-status-label>Disponible</span>
+          <span class="status-pill__time" data-status-time>Sin actualizar</span>
+        </span>
+      </button>
 
-    <a class="user-icon-btn" href="user.html" title="Ir a tu área" aria-label="Área de usuario">
-      <span class="material-symbols-outlined">person</span>
+      <button
+        type="button"
+        class="status-pill status-pill--lily"
+        id="status-pill-lily"
+        aria-label="Estado de Lily"
+      >
+        <span class="status-pill__avatar-wrap">
+          <img class="status-pill__avatar" data-status-avatar src="fotos/2.png" alt="Lily" />
+          <span class="status-pill__emoji" data-status-emoji aria-hidden="true">🌸</span>
+        </span>
+        <span class="status-pill__content">
+          <span class="status-pill__name-row">
+            <span class="status-pill__name" data-status-name>Lily</span>
+            <span class="status-pill__video-dot" data-status-video-dot hidden aria-label="Tiene clip">▶</span>
+          </span>
+          <span class="status-pill__label" data-status-label>Disponible</span>
+          <span class="status-pill__time" data-status-time>Sin actualizar</span>
+        </span>
+      </button>
+    </section>
+
+    <!-- 3. Widget Contador Compacto (2 Vistas Deslizables) -->
+    <section class="hoy-widget-section" aria-label="Contadores principales">
+      <div class="hoy-carousel" id="hoy-carousel" role="region" aria-label="Carrusel de contadores">
+        <!-- Vista 1: Tiempo juntos / Viviendo juntos -->
+        <article class="hoy-slide">
+          <div class="hig-card counter-widget counter-widget--love">
+            <div class="counter-widget__top">
+              <span class="counter-widget__eyebrow" id="couple-eyebrow">Tiempo juntos</span>
+              <span class="counter-widget__badge" id="couple-badge">Juntos</span>
+            </div>
+
+            <div class="couple-hero">
+              <div class="couple-hero__days">
+                <span class="couple-hero__number tabular-nums" id="couple-days">0</span>
+                <span class="couple-hero__unit" id="couple-unit">días</span>
+              </div>
+              <span class="couple-hero__clock tabular-nums" id="couple-clock">00:00:00</span>
+            </div>
+
+            <button
+              type="button"
+              class="couple-subrow"
+              id="couple-swap-btn"
+              title="Toca para intercambiar vista"
+            >
+              <span class="couple-subrow__left">
+                <span class="couple-subrow__title" id="couple-sub-title">Viviendo juntos</span>
+                <span class="couple-subrow__date" id="couple-sub-date">Desde el 20 jun 2026</span>
+              </span>
+              <span class="couple-subrow__value tabular-nums" id="couple-sub-value">0 días</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Vista 2: Próximo evento conectado a eventos.js -->
+        <article class="hoy-slide">
+          <div class="hig-card counter-widget counter-widget--event">
+            <div class="counter-widget__top">
+              <span class="counter-widget__eyebrow">Próximo evento</span>
+              <a class="counter-widget__badge counter-widget__badge--event" href="nosotros.html#fechas">
+                Ver todos
+              </a>
+            </div>
+
+            <div>
+              <h2 class="event-hero__title" id="next-event-title">Cargando próximo evento…</h2>
+              <p class="event-hero__date" id="next-event-date">—</p>
+            </div>
+
+            <div class="event-grid" aria-live="off">
+              <div class="event-unit">
+                <span class="event-unit__num tabular-nums" id="ev-days">--</span>
+                <span class="event-unit__lbl">Días</span>
+              </div>
+              <div class="event-unit">
+                <span class="event-unit__num tabular-nums" id="ev-hours">--</span>
+                <span class="event-unit__lbl">Horas</span>
+              </div>
+              <div class="event-unit">
+                <span class="event-unit__num tabular-nums" id="ev-mins">--</span>
+                <span class="event-unit__lbl">Min</span>
+              </div>
+              <div class="event-unit">
+                <span class="event-unit__num tabular-nums" id="ev-secs">--</span>
+                <span class="event-unit__lbl">Seg</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Indicadores de página del carrusel -->
+      <div class="hoy-dots" role="tablist" aria-label="Vistas del contador">
+        <button
+          type="button"
+          class="hoy-dot"
+          role="tab"
+          aria-selected="true"
+          aria-label="Ver Tiempo juntos y Viviendo juntos"
+        ></button>
+        <button
+          type="button"
+          class="hoy-dot"
+          role="tab"
+          aria-selected="false"
+          aria-label="Ver Próximo evento"
+        ></button>
+      </div>
+    </section>
+
+    <!-- 3.5 Resumen clicable: Qué comemos hoy (visible solo si hay plato asignado) -->
+    <a
+      href="hogar.html#menu"
+      class="hig-card hig-card--interactive hoy-menu-card"
+      id="hoy-menu-card"
+      hidden
+      aria-label="Ver menú semanal en Hogar"
+    >
+      <div class="hoy-menu-card__head">
+        <span class="hoy-menu-card__eyebrow">🍽️ Qué comemos hoy</span>
+        <span class="hoy-menu-card__chev" aria-hidden="true">›</span>
+      </div>
+      <div class="hoy-menu-card__rows">
+        <div class="hoy-menu-row" id="hoy-menu-comida-row" hidden>
+          <span class="hoy-menu-row__badge">☀️ Comida</span>
+          <span class="hoy-menu-row__dish" id="hoy-menu-comida-text"></span>
+        </div>
+        <div class="hoy-menu-row" id="hoy-menu-cena-row" hidden>
+          <span class="hoy-menu-row__badge">🌙 Cena</span>
+          <span class="hoy-menu-row__dish" id="hoy-menu-cena-text"></span>
+        </div>
+      </div>
     </a>
-  </header>
 
-
-  <!-- Pop-up saludo + botón desbloqueo -->
-  <div id="popup-message" class="popup">
-    <p id="popup-text"></p>
-    <button id="unlock-btn">🔒 Desbloquear contador</button>
-  </div>
-
-  <!-- Pop-up pregunta -->
-  <div id="question-popup" class="popup hidden">
-    <p id="question-text">¿Pregunta?</p>
-    <div class="input-container">
-      <input type="text" id="answer-input" placeholder="Escribe tu respuesta...">
-      <button id="change-question" class="icon-button" title="Cambiar pregunta">
-        <span class="material-symbols-outlined">refresh</span>
-      </button>
-    </div>
-    <button id="submit-answer">Enviar</button>
-    <p id="error-message" class="error-message"></p>
-  </div>
-
-  <!-- Contenido principal -->
-  <div class="main-content blur">
-
-    <!-- Imagen y cuenta atrás -->
-    <div class="countdown-container">
-      <div class="image-circle">
-        <img id="carousel-image" src="fotos/1.png" alt="Foto decorativa" />
+    <!-- 3.6 Tarjeta compacta: Un recuerdo del día (media_galeria con semilla diaria) -->
+    <a
+      href="nosotros.html#recuerdos"
+      class="hig-card hig-card--interactive hoy-memory-card"
+      id="hoy-memory-card"
+      hidden
+      aria-label="Ver recuerdo en Nosotros"
+    >
+      <img
+        id="hoy-memory-img"
+        class="hoy-memory-card__thumb"
+        alt="Recuerdo del día"
+        loading="lazy"
+        decoding="async"
+      />
+      <div class="hoy-memory-card__body">
+        <span class="hoy-memory-card__eyebrow">✨ Un recuerdo</span>
+        <span class="hoy-memory-card__desc" id="hoy-memory-desc"></span>
+        <span class="hoy-memory-card__date" id="hoy-memory-date"></span>
       </div>
-      <h1>Lily 🌸</h1>
-      <div class="countdown">
-        <div class="time-box">
-          <div class="starry-background"></div>
-          <span id="days" class="number">0</span>
-          <span class="label">Días</span>
+      <span class="hoy-menu-card__chev" aria-hidden="true">›</span>
+    </a>
+
+    <!-- 4. Bloque Resumen: Pendientes de hoy (conectado a recados.js) -->
+    <section class="hoy-section" aria-labelledby="pendientes-title">
+      <div class="hoy-section-bar">
+        <div class="hoy-section-bar__left">
+          <h2 class="hig-section-title" id="pendientes-title">Pendientes de hoy</h2>
+          <span class="hoy-count-pill tabular-nums" id="hoy-recados-count">0</span>
         </div>
-        <div class="time-box">
-          <div class="starry-background"></div>
-          <span id="hours" class="number">0</span>
-          <span class="label">Horas</span>
-        </div>
-        <div class="time-box">
-          <div class="starry-background"></div>
-          <span id="minutes" class="number">0</span>
-          <span class="label">Minutos</span>
-        </div>
-        <div class="time-box">
-          <div class="starry-background"></div>
-          <span id="seconds" class="number">0</span>
-          <span class="label">Segundos</span>
+        <div class="hoy-section-bar__actions">
+          <button type="button" class="hoy-text-btn" id="open-add-recado-sheet">
+            + Añadir
+          </button>
+          <a class="hoy-text-btn" href="hogar.html#tareas">Todos</a>
         </div>
       </div>
 
-      <p>Sin ti... 😿</p>
-      <!-- <img src="./fotos/correr.png" alt="Corriendo" class="run-image"> -->
+      <div class="hig-segmented" role="tablist" aria-label="Filtrar pendientes">
+        <button
+          type="button"
+          class="hig-segmented__btn is-active"
+          role="tab"
+          aria-selected="true"
+          data-recado-filter="all"
+        >
+          Todos
+        </button>
+        <button
+          type="button"
+          class="hig-segmented__btn"
+          role="tab"
+          aria-selected="false"
+          data-recado-filter="Angel"
+        >
+          Ángel
+        </button>
+        <button
+          type="button"
+          class="hig-segmented__btn"
+          role="tab"
+          aria-selected="false"
+          data-recado-filter="Lily"
+        >
+          Lily
+        </button>
+      </div>
 
-      <div class="float-card" id="phrase-card" aria-live="polite">
-        <span id="phrase-text">…</span>
-        <div class="phrase-progress">
-          <div class="progress-bar" id="progress-bar"></div>
+      <ul class="hig-list" id="hoy-recados-list" aria-live="polite">
+        <li class="hig-list-row">
+          <div class="hoy-skeleton" style="width: 72%;"></div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 5. Frase rotativa (esencia original) -->
+    <section
+      class="hig-card hig-card--interactive phrase-card"
+      id="hoy-phrase-card"
+      aria-live="polite"
+      title="Toca para ver otra frase"
+    >
+      <span class="phrase-card__tag">Nota del momento</span>
+      <p class="phrase-card__quote" id="hoy-phrase-text">…</p>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 1: Actualizar Mi Estado (partner_status + clips videos/)
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-mood"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-mood"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="mood-sheet-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="mood-sheet-title">Actualizar estado</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cerrar</button>
+    </header>
+
+    <div class="hig-sheet__body">
+      <div class="mood-grid" id="mood-preset-grid"></div>
+
+      <div class="hig-field">
+        <label class="hig-field__label" for="mood-label-input">Mensaje de estado</label>
+        <input
+          type="text"
+          id="mood-label-input"
+          class="hig-input"
+          maxlength="40"
+          placeholder="¿Cómo estás o qué haces ahora?"
+        />
+      </div>
+
+      <div class="mood-clip-box">
+        <div class="mood-clip-box__head">
+          <span class="mood-clip-box__title">Clip de ánimo (opcional)</span>
+          <div class="mood-clip-box__actions">
+            <button type="button" class="hig-btn hig-btn--tinted" id="mood-clip-shuffle" style="min-height: 36px; padding: 0 12px; font-size: 0.8125rem;">
+              🎲 Clip aleatorio
+            </button>
+            <button type="button" class="hig-btn hig-btn--plain" id="mood-clip-clear" hidden style="min-height: 36px; font-size: 0.8125rem;">
+              Quitar
+            </button>
+          </div>
+        </div>
+        <div class="mood-clip-preview is-hidden" id="mood-clip-preview">
+          <video id="mood-clip-video" autoplay muted loop playsinline webkit-playsinline preload="metadata"></video>
+        </div>
+      </div>
+    </div>
+
+    <footer class="hig-sheet__footer">
+      <button type="button" class="hig-btn hig-btn--primary hig-btn--block" id="save-mood-btn">
+        Actualizar estado
+      </button>
+    </footer>
+  </section>
+
+  <!-- ======================================================================
+       BOTTOM SHEET 2: Ver Estado de Pareja (+ clip si adjuntó vídeo)
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-partner"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-partner-status"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="partner-status-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="partner-status-title">Estado</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Listo</button>
+    </header>
+
+    <div class="hig-sheet__body">
+      <div class="profile-sheet-card">
+        <span id="partner-status-emoji" style="font-size: 2rem; line-height: 1;">✨</span>
+        <div class="profile-sheet-card__meta">
+          <span class="profile-sheet-card__name" id="partner-status-label">Disponible</span>
+          <span class="profile-sheet-card__sub" id="partner-status-time">Sin actualizar</span>
         </div>
       </div>
 
+      <div class="mood-clip-preview is-hidden" id="partner-clip-preview">
+        <video id="partner-clip-video" autoplay muted loop playsinline webkit-playsinline preload="metadata"></video>
+      </div>
 
+      <a
+        href="login.html"
+        id="partner-login-cta"
+        class="hig-btn hig-btn--tinted hig-btn--block"
+        hidden
+      >
+        Iniciar sesión para actualizar tu estado
+      </a>
     </div>
+  </section>
 
-    <hr class="custom-separator">
+  <!-- ======================================================================
+       BOTTOM SHEET 3: Perfil y Ajustes (user.html, theme.js, feedback.html)
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-profile"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-profile"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="profile-sheet-heading"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="profile-sheet-heading">Perfil y ajustes</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Listo</button>
+    </header>
 
-    <h2 class="section-title">Funciones</h2>
+    <div class="hig-sheet__body">
+      <div class="profile-sheet-card">
+        <img
+          id="profile-sheet-avatar"
+          class="profile-sheet-card__avatar"
+          src="fotos/1.png"
+          alt="Avatar actual"
+        />
+        <div class="profile-sheet-card__meta">
+          <span class="profile-sheet-card__name" id="profile-sheet-name">Invitado</span>
+          <span class="profile-sheet-card__sub" id="profile-sheet-sub">Inicia sesión para empezar</span>
+        </div>
+      </div>
 
-    <!-- Botones funciones con estrellas y redirección -->
-    <div class="button-container">
-      <button class="custom-button custom-button--new" onclick="location.href='galeria.html'">
-        <div class="starry-background"></div>
-          Galeria
-        <img src="icons/new.svg" alt="Nuevo" class="new-badge" aria-hidden="true">
-      </button>
-      <button class="custom-button" onclick="location.href='feedback.html'">
-        <div class="starry-background"></div>
-        Enviar feedback
-      </button>
-      <button class="custom-button" onclick="location.href='estado.html'">
-        <div class="starry-background"></div>
-        Mi estado anímico
-      </button>
-      <button class="custom-button" onclick="location.href='kms.html'">
-        <div class="starry-background"></div>
-        Calculadora de Kms
-      </button>
-      <button class="custom-button" onclick="location.href='eventos.html'">
-        <div class="starry-background"></div>
-        Eventos
-      </button>
-      <button class="custom-button" onclick="location.href='recados.html'">
-        <div class="starry-background"></div>
-        Recados
+      <div class="hig-field">
+        <span class="hig-field__label">Apariencia</span>
+        <div class="hig-segmented" role="tablist" aria-label="Tema de la aplicación">
+          <button
+            type="button"
+            class="hig-segmented__btn"
+            role="tab"
+            aria-selected="false"
+            data-theme-choice="light"
+          >
+            ☀️ Claro
+          </button>
+          <button
+            type="button"
+            class="hig-segmented__btn"
+            role="tab"
+            aria-selected="false"
+            data-theme-choice="dark"
+          >
+            🌙 Oscuro
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <a class="settings-row" id="profile-auth-link" href="user.html">
+          <span class="settings-row__left">
+            <span aria-hidden="true">👤</span>
+            <span data-auth-link-title>Mi perfil y reloj de vida</span>
+          </span>
+          <span class="settings-row__chevron" aria-hidden="true">›</span>
+        </a>
+
+        <a class="settings-row" href="feedback.html">
+          <span class="settings-row__left">
+            <span aria-hidden="true">💌</span>
+            <span>Enviar feedback</span>
+          </span>
+          <span class="settings-row__chevron" aria-hidden="true">›</span>
+        </a>
+
+        <button type="button" class="settings-row" id="profile-lock-btn">
+          <span class="settings-row__left">
+            <span aria-hidden="true">🔒</span>
+            <span>Bloquear acceso</span>
+          </span>
+          <span class="settings-row__chevron" aria-hidden="true">›</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="hig-btn hig-btn--destructive hig-btn--block"
+        id="profile-logout-btn"
+        hidden
+      >
+        Cerrar sesión
       </button>
     </div>
+  </section>
 
-    <hr class="custom-separator">
+  <!-- ======================================================================
+       BOTTOM SHEET 4: Añadir Pendiente Rápido (recados.js)
+       ====================================================================== -->
+  <div class="hig-sheet-backdrop" id="sheet-backdrop-recado"></div>
+  <section
+    class="hig-sheet"
+    id="sheet-recado"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="recado-sheet-title"
+  >
+    <div class="hig-sheet__grabber" aria-hidden="true"></div>
+    <header class="hig-sheet__header">
+      <h2 class="hig-sheet__title" id="recado-sheet-title">Nuevo pendiente</h2>
+      <button type="button" class="hig-btn hig-btn--plain" data-sheet-close>Cancelar</button>
+    </header>
 
-    <h2 class="section-title">Juegos</h2>
+    <form id="quick-recado-form">
+      <div class="hig-sheet__body">
+        <div class="hig-field">
+          <span class="hig-field__label">Asignado a</span>
+          <input type="hidden" id="quick-recado-owner" value="Angel" />
+          <div class="hig-segmented" role="tablist" aria-label="Persona asignada">
+            <button
+              type="button"
+              class="hig-segmented__btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-recado-owner="Angel"
+            >
+              🩵 Ángel
+            </button>
+            <button
+              type="button"
+              class="hig-segmented__btn"
+              role="tab"
+              aria-selected="false"
+              data-recado-owner="Lily"
+            >
+              🌸 Lily
+            </button>
+          </div>
+        </div>
 
-        <!-- Botones juegos con estrellas y redirección -->
-    <div class="button-container">
-      <button class="custom-button" onclick="location.href='cartas.html'">
-        <div class="starry-background"></div>
-        Cards
-      </button>
-      <button class="custom-button" onclick="location.href='3enraya.html'">
-        <div class="starry-background"></div>
-        3 En Raya
-      </button>
-    </div>
+        <div class="hig-field">
+          <label class="hig-field__label" for="quick-recado-text">¿Qué hay que hacer?</label>
+          <input
+            type="text"
+            id="quick-recado-text"
+            class="hig-input"
+            maxlength="140"
+            placeholder="Ej. Comprar café, recoger paquete…"
+            required
+          />
+        </div>
+      </div>
 
-    <hr class="custom-separator">
+      <footer class="hig-sheet__footer">
+        <button type="submit" class="hig-btn hig-btn--primary hig-btn--block" id="quick-recado-submit">
+          Añadir pendiente
+        </button>
+      </footer>
+    </form>
+  </section>
 
-    <!-- Botón de regalo en su propio contenedor -->
-    <div class="gift-container">
-      <button class="circle-button" title="Regalos" onclick="location.href='regalo.html'">
-        <span class="material-symbols-outlined">featured_seasonal_and_gifts</span>
-      </button>
+  <!-- ======================================================================
+       GATE DE DESBLOQUEO HIG (Edge Function check-pass, persistencia 30 días)
+       ====================================================================== -->
+  <div class="unlock-gate is-hidden" id="unlock-gate" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="unlock-gate__card">
+      <div>
+        <h2 class="unlock-gate__greeting" id="unlock-greeting">Hola ✨</h2>
+        <p class="unlock-gate__subtitle">Introduce la palabra secreta para abrir Home OS.</p>
+      </div>
+
+      <form id="unlock-form" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="hig-field">
+          <label class="sr-only" for="unlock-input">Contraseña</label>
+          <input
+            type="password"
+            id="unlock-input"
+            class="hig-input"
+            autocomplete="current-password"
+            placeholder="Contraseña…"
+            required
+          />
+        </div>
+        <p class="unlock-gate__error" id="unlock-error" aria-live="polite"></p>
+        <button type="submit" class="hig-btn hig-btn--primary hig-btn--block" id="unlock-submit">
+          Desbloquear
+        </button>
+      </form>
     </div>
   </div>
 
-  <div id="update-toast" style="
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%) translateY(100%);
-    background: rgba(0,0,0,0.85);
-    color: #fff;
-    padding: 12px 20px;
-    border-radius: 10px;
-    font-size: 15px;
-    opacity: 0;
-    transition: all 0.4s ease;
-    z-index: 9999;
-  ">
-    Actualizando a la última versión...
-  </div>
-
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-
-  <script>
-    window.sb = window.supabase.createClient(
-      "https://bdgivulpjwzlnjgmwazm.supabase.co",
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJkZ2l2dWxwand6bG5qZ213YXptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTM4ODU4OTUsImV4cCI6MjA2OTQ2MTg5NX0.tWxMsaPa_4XHXJhZUpL_QKxxGYrkhCrI_L_qZr9ILsc"
-    );
-  </script>
-
-  <script src="script.js"></script>
-
+  <!-- Módulo principal de la pantalla Hoy (unificado con auth.js ES Module) -->
+  <script type="module" src="js/hoy.js"></script>
 </body>
 </html>

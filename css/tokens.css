@@ -1,0 +1,222 @@
+/* ==========================================================================
+   Home OS — Design Tokens (Apple Human Interface Guidelines)
+   Sistema de color semántico Light/Dark, tipografía, espaciado y safe areas.
+   ========================================================================== */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* 1. Superficies y Fondos (Apple Grouped Backgrounds) */
+  --bg-primary: #F2F2F7;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-tertiary: #E5E5EA;
+  --bg-grouped-inset: #FFFFFF;
+
+  /* 2. Textos Semánticos (Labels) */
+  --label-primary: #000000;
+  --label-secondary: rgba(60, 60, 67, 0.64);
+  --label-tertiary: rgba(60, 60, 67, 0.36);
+  --label-quaternary: rgba(60, 60, 67, 0.18);
+  --label-inverted: #FFFFFF;
+
+  /* 3. Rellenos y Separadores */
+  --fill-primary: rgba(120, 120, 128, 0.20);
+  --fill-secondary: rgba(120, 120, 128, 0.16);
+  --fill-tertiary: rgba(118, 118, 128, 0.12);
+  --fill-quaternary: rgba(116, 116, 128, 0.08);
+  --separator: rgba(60, 60, 67, 0.22);
+  --separator-subtle: rgba(60, 60, 67, 0.12);
+
+  /* 4. Paleta de Acento iOS + Identidad de Pareja */
+  --color-blue: #007AFF;
+  --color-pink: #FF2D55;
+  --color-green: #34C759;
+  --color-orange: #FF9500;
+  --color-red: #FF3B30;
+  --color-purple: #AF52DE;
+  --color-indigo: #5856D6;
+  --color-teal: #30B0C7;
+
+  --accent: var(--color-blue);
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --accent-couple: var(--color-pink);
+  --accent-couple-soft: rgba(255, 45, 85, 0.12);
+  --accent-angel: var(--color-blue);
+  --accent-lily: var(--color-pink);
+  --status-ok: var(--color-green);
+  --status-warn: var(--color-orange);
+  --status-danger: var(--color-red);
+
+  /* 5. Materiales Translúcidos (Glassmorphism HIG) */
+  --material-chrome: rgba(242, 242, 247, 0.80);
+  --material-tabbar: rgba(255, 255, 255, 0.82);
+  --material-sheet: #FFFFFF;
+  --material-border: rgba(60, 60, 67, 0.12);
+  --backdrop-scrim: rgba(0, 0, 0, 0.36);
+  --blur-tabbar: 20px;
+  --blur-chrome: 20px;
+
+  /* 6. Elevación y Sombras */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.04);
+  --shadow-floating: 0 8px 32px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.06);
+  --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, 0.16);
+
+  /* 7. Tipografía SF Pro / System */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-large-title: 2.125rem;  /* 34px */
+  --text-title-1: 1.75rem;       /* 28px */
+  --text-title-2: 1.375rem;      /* 22px */
+  --text-title-3: 1.25rem;       /* 20px */
+  --text-headline: 1.0625rem;    /* 17px */
+  --text-body: 1.0625rem;        /* 17px */
+  --text-callout: 1rem;          /* 16px */
+  --text-subhead: 0.9375rem;     /* 15px */
+  --text-footnote: 0.8125rem;    /* 13px */
+  --text-caption-1: 0.75rem;     /* 12px */
+  --text-caption-2: 0.6875rem;   /* 11px */
+
+  --tracking-tight: -0.022em;
+  --tracking-normal: -0.008em;
+  --tracking-wide: 0.04em;
+
+  /* 8. Espaciado (Grid 4pt / 8pt) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* 9. Radios */
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --radius-control: 12px;
+  --radius-sm: 10px;
+  --radius-pill: 9999px;
+
+  /* 10. Layout, Safe Areas y Accesibilidad Táctil */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  --tap-min: 44px;
+  --tabbar-height: 64px;
+  --tabbar-gap: 12px;
+  --content-max-width: 680px;
+
+  /* 11. Animaciones Spring HIG */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --dur-fast: 150ms;
+  --dur-base: 260ms;
+  --dur-sheet: 380ms;
+
+  /* 12. Capas (z-index) — Jerarquía estricta Apple HIG */
+  --z-sticky: 20;
+  --z-tabbar: 500;
+  --z-lightbox: 800;
+  --z-sheet-backdrop: 990;
+  --z-sheet: 1000;
+  --z-toast: 1200;
+}
+
+/* Dark Mode explícito */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-primary: #000000;
+  --bg-surface: #1C1C1E;
+  --bg-elevated: #2C2C2E;
+  --bg-tertiary: #3A3A3C;
+  --bg-grouped-inset: #1C1C1E;
+
+  --label-primary: #FFFFFF;
+  --label-secondary: rgba(235, 235, 245, 0.62);
+  --label-tertiary: rgba(235, 235, 245, 0.34);
+  --label-quaternary: rgba(235, 235, 245, 0.18);
+  --label-inverted: #000000;
+
+  --fill-primary: rgba(120, 120, 128, 0.36);
+  --fill-secondary: rgba(120, 120, 128, 0.32);
+  --fill-tertiary: rgba(118, 118, 128, 0.24);
+  --fill-quaternary: rgba(118, 118, 128, 0.18);
+  --separator: rgba(84, 84, 88, 0.65);
+  --separator-subtle: rgba(84, 84, 88, 0.38);
+
+  --color-blue: #0A84FF;
+  --color-pink: #FF375F;
+  --color-green: #30D158;
+  --color-orange: #FF9F0A;
+  --color-red: #FF453A;
+  --color-purple: #BF5AF2;
+  --color-indigo: #5E5CE6;
+  --color-teal: #40CBE0;
+
+  --accent-soft: rgba(10, 132, 255, 0.20);
+  --accent-couple-soft: rgba(255, 55, 95, 0.20);
+
+  --material-chrome: rgba(0, 0, 0, 0.72);
+  --material-tabbar: rgba(28, 28, 30, 0.78);
+  --material-sheet: #1C1C1E;
+  --material-border: rgba(255, 255, 255, 0.12);
+  --backdrop-scrim: rgba(0, 0, 0, 0.64);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-floating: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  --shadow-sheet: 0 -12px 44px rgba(0, 0, 0, 0.65);
+}
+
+/* Fallback automático si la página aún no fija data-theme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg-primary: #000000;
+    --bg-surface: #1C1C1E;
+    --bg-elevated: #2C2C2E;
+    --bg-tertiary: #3A3A3C;
+    --bg-grouped-inset: #1C1C1E;
+
+    --label-primary: #FFFFFF;
+    --label-secondary: rgba(235, 235, 245, 0.62);
+    --label-tertiary: rgba(235, 235, 245, 0.34);
+    --label-quaternary: rgba(235, 235, 245, 0.18);
+    --label-inverted: #000000;
+
+    --fill-primary: rgba(120, 120, 128, 0.36);
+    --fill-secondary: rgba(120, 120, 128, 0.32);
+    --fill-tertiary: rgba(118, 118, 128, 0.24);
+    --fill-quaternary: rgba(118, 118, 128, 0.18);
+    --separator: rgba(84, 84, 88, 0.65);
+    --separator-subtle: rgba(84, 84, 88, 0.38);
+
+    --color-blue: #0A84FF;
+    --color-pink: #FF375F;
+    --color-green: #30D158;
+    --color-orange: #FF9F0A;
+    --color-red: #FF453A;
+    --color-purple: #BF5AF2;
+    --color-indigo: #5E5CE6;
+    --color-teal: #40CBE0;
+
+    --accent-soft: rgba(10, 132, 255, 0.20);
+    --accent-couple-soft: rgba(255, 55, 95, 0.20);
+
+    --material-chrome: rgba(0, 0, 0, 0.72);
+    --material-tabbar: rgba(28, 28, 30, 0.78);
+    --material-sheet: #1C1C1E;
+    --material-border: rgba(255, 255, 255, 0.12);
+    --backdrop-scrim: rgba(0, 0, 0, 0.64);
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-floating: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --shadow-sheet: 0 -12px 44px rgba(0, 0, 0, 0.65);
+  }
+}
