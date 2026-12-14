@@ -1,4 +1,4 @@
-const CACHE_NAME = "homeos-v1.0.3";
+const CACHE_NAME = "homeos-v1.0.5";
 const CDN_CACHE_NAME = "homeos-cdn-v1";
 
 // App Shell v1.0.2 (ligero: sin precachear fotos/ ni videos/; 100% de rutas verificadas en disco)

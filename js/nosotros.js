@@ -394,10 +394,15 @@ function renderRecuerdosGrid() {
     if (item.file_type === "video") {
       const vid = document.createElement("video");
       vid.className = "photo-tile__media";
-      vid.src = item.publicUrl;
       vid.muted = true;
       vid.playsInline = true;
+      vid.setAttribute("muted", "");
+      vid.setAttribute("playsinline", "");
+      vid.setAttribute("webkit-playsinline", "");
       vid.preload = "metadata";
+      vid.src = item.publicUrl.includes("#")
+        ? item.publicUrl
+        : `${item.publicUrl}#t=0.001`;
       tile.appendChild(vid);
 
       const badge = document.createElement("span");

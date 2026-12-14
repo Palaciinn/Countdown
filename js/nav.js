@@ -119,13 +119,22 @@ export function withViewTransition(updateFn) {
  * Navega a otra página respetando View Transitions API (cross-document en Chromium/Safari
  * vía @view-transition, con fallback suave para navegadores sin soporte).
  */
+function scrollPageToTop() {
+  const scrollHost = document.querySelector("body.hig-app > main.hig-page");
+  if (scrollHost) {
+    scrollHost.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
 export function navigateTo(href) {
   const targetUrl = resolveAppUrl(href);
   const resolved = new URL(targetUrl, location.href);
 
   // Si ya estamos en el mismo documento, hacemos scroll suave al principio (comportamiento iOS)
   if (resolved.pathname === location.pathname && resolved.search === location.search) {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollPageToTop();
     return;
   }
 
@@ -178,7 +187,7 @@ export function mountTabBar({ activeTab } = {}) {
       const resolved = new URL(link.href, location.href);
       if (resolved.pathname === location.pathname && resolved.search === location.search) {
         e.preventDefault();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        scrollPageToTop();
       }
     });
 
