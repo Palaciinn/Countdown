@@ -21,6 +21,7 @@ import {
 // Constantes y diccionarios
 // ==========================================================================
 const HIDDEN_FRECUENTES_KEY = "homeos:hidden_bought_frecuentes";
+const HOGAR_CACHE_KEY = "homeos_cache_hogar";
 
 const COMPRA_CATEGORIES = [
   { id: "Fruta y Verdura", emoji: "🥬" },
@@ -31,7 +32,9 @@ const COMPRA_CATEGORIES = [
   { id: "Otros", emoji: "📦" },
 ];
 
-const RUTINA_ICONS = ["🧹", "🧺", "🍽️", "🚿", "🛏️", "🪴", "🗑️", "🧽", "🐾", "✨"];
+const TRASH_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M19 6l-1 13.5A2 2 0 0 1 16 21.5H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+
+const RUTINA_ICONS = ["🧹", "🧺", "🍽️", "🚿", "🛏️", "🪴", "♻️", "🧽", "🐾", "✨"];
 
 const WEEK_DAYS = [
   { num: 1, name: "Lunes" },
@@ -133,6 +136,51 @@ function loadHiddenFrecuentes() {
   } catch {
     return new Set();
   }
+}
+
+function getMonthCacheKey(year = state.gastosYear, month = state.gastosMonth) {
+  return `${year}-${month}`;
+}
+
+function saveHogarCache() {
+  try {
+    const snapshot = {
+      compraItems: state.compraItems,
+      rutinas: state.rutinas,
+      recados: state.recados,
+      menuSlots: [...state.menuSlots.entries()],
+      recetas: state.recetas,
+      gastosMonthKey: getMonthCacheKey(),
+      gastos: state.gastos,
+    };
+    localStorage.setItem(HOGAR_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {}
+}
+
+function hydrateHogarFromCache() {
+  try {
+    const raw = localStorage.getItem(HOGAR_CACHE_KEY);
+    if (!raw) return;
+    const snap = JSON.parse(raw);
+    if (Array.isArray(snap.compraItems)) state.compraItems = snap.compraItems;
+    if (Array.isArray(snap.rutinas)) state.rutinas = snap.rutinas;
+    if (Array.isArray(snap.recados)) state.recados = snap.recados;
+    if (Array.isArray(snap.menuSlots)) state.menuSlots = new Map(snap.menuSlots);
+    if (Array.isArray(snap.recetas)) state.recetas = snap.recetas;
+    if (snap.gastosMonthKey === getMonthCacheKey() && Array.isArray(snap.gastos)) {
+      state.gastos = snap.gastos;
+    }
+
+    const { label } = getMonthBounds(state.gastosYear, state.gastosMonth);
+    const labelEl = document.getElementById("gastos-month-label");
+    if (labelEl) labelEl.textContent = label;
+
+    renderCompra();
+    renderRutinas();
+    renderHogarRecados();
+    renderMenuWeek();
+    renderGastos();
+  } catch {}
 }
 
 function saveHiddenFrecuentes() {
@@ -310,6 +358,7 @@ async function loadCompraItems() {
     }
     if (changed) saveHiddenFrecuentes();
 
+    saveHogarCache();
     renderCompra();
   } catch (err) {
     console.warn("Error cargando compra_items:", err);
@@ -491,7 +540,7 @@ function createCompraRow(item) {
   delBtn.type = "button";
   delBtn.className = "row-delete-btn";
   delBtn.setAttribute("aria-label", `Eliminar ${item.nombre}`);
-  delBtn.innerHTML = `<span aria-hidden="true">✕</span>`;
+  delBtn.innerHTML = TRASH_SVG;
   delBtn.addEventListener("click", () => {
     askConfirm({
       title: "Eliminar producto",
@@ -679,6 +728,7 @@ async function loadTareasData() {
 
     if (!rutinasRes.error) state.rutinas = rutinasRes.data || [];
     if (!recadosRes.error) state.recados = recadosRes.data || [];
+    saveHogarCache();
   } catch (err) {
     console.warn("Error cargando tareas/recados:", err);
   }
@@ -770,7 +820,7 @@ function renderRutinas() {
     delBtn.type = "button";
     delBtn.className = "row-delete-btn";
     delBtn.setAttribute("aria-label", `Eliminar rutina ${rutina.titulo}`);
-    delBtn.innerHTML = `<span aria-hidden="true">✕</span>`;
+    delBtn.innerHTML = TRASH_SVG;
     delBtn.addEventListener("click", () => {
       askConfirm({
         title: "Eliminar rutina",
@@ -808,7 +858,7 @@ function renderHogarRecados() {
       <li class="hogar-empty">
         <span class="hogar-empty__icon" aria-hidden="true">✅</span>
         <p class="hogar-empty__title">Sin recados puntuales</p>
-        <p class="hogar-empty__sub">Pulsa + Tarea para añadir un recado para Ángel o Lily.</p>
+        <p class="hogar-empty__sub">Pulsa + Tarea para añadir un recado para Angel o Lily.</p>
       </li>
     `;
     return;
@@ -863,7 +913,7 @@ function renderHogarRecados() {
     delBtn.type = "button";
     delBtn.className = "row-delete-btn";
     delBtn.setAttribute("aria-label", `Eliminar recado ${recado.texto}`);
-    delBtn.innerHTML = `<span aria-hidden="true">✕</span>`;
+    delBtn.innerHTML = TRASH_SVG;
     delBtn.addEventListener("click", () => {
       askConfirm({
         title: "Eliminar recado",
@@ -1076,6 +1126,7 @@ async function loadMenuAndRecetas() {
     if (!recetasRes.error) {
       state.recetas = recetasRes.data || [];
     }
+    saveHogarCache();
   } catch (err) {
     console.warn("Error cargando menú/recetas:", err);
   }
@@ -1459,9 +1510,9 @@ async function loadGastosForMonth() {
 
     if (error) throw error;
     state.gastos = data || [];
+    saveHogarCache();
   } catch (err) {
     console.warn("Error cargando gastos:", err);
-    state.gastos = [];
   }
 
   renderGastos();
@@ -1477,7 +1528,7 @@ function renderGastos() {
   let totalCents = 0;
   let angelPaidCents = 0;
   let lilyPaidCents = 0;
-  // Positivo = Lily debe a Ángel; Negativo = Ángel debe a Lily
+  // Positivo = Lily debe a Angel; Negativo = Angel debe a Lily
   let angelNetCents = 0;
 
   for (const g of state.gastos) {
@@ -1506,10 +1557,10 @@ function renderGastos() {
       balanceEl.textContent = "Estáis en paz ✨";
       balanceEl.classList.add("gastos-balance-banner--even");
     } else if (angelNetCents > 0) {
-      balanceEl.textContent = `Lily debe ${formatCents(angelNetCents)} a Ángel`;
+      balanceEl.textContent = `Lily debe ${formatCents(angelNetCents)} a Angel`;
       balanceEl.classList.remove("gastos-balance-banner--even");
     } else {
-      balanceEl.textContent = `Ángel debe ${formatCents(Math.abs(angelNetCents))} a Lily`;
+      balanceEl.textContent = `Angel debe ${formatCents(Math.abs(angelNetCents))} a Lily`;
       balanceEl.classList.remove("gastos-balance-banner--even");
     }
   }
@@ -1577,7 +1628,7 @@ function renderGastos() {
     delBtn.type = "button";
     delBtn.className = "row-delete-btn";
     delBtn.setAttribute("aria-label", `Eliminar gasto ${g.concepto}`);
-    delBtn.innerHTML = `<span aria-hidden="true">✕</span>`;
+    delBtn.innerHTML = TRASH_SVG;
     delBtn.addEventListener("click", () => {
       askConfirm({
         title: "Eliminar gasto",
@@ -1804,10 +1855,14 @@ document.addEventListener("DOMContentLoaded", () => {
   initMenuSection();
   initGastosSection();
 
-  loadCompraItems();
-  loadTareasData();
-  loadMenuAndRecetas();
-  loadGastosForMonth();
+  // Render instantáneo (0ms) desde caché local + revalidación paralela en Supabase
+  hydrateHogarFromCache();
+  Promise.all([
+    loadCompraItems(),
+    loadTareasData(),
+    loadMenuAndRecetas(),
+    loadGastosForMonth(),
+  ]);
   initRealtime();
 });
 

@@ -1,6 +1,7 @@
-const CACHE_NAME = "homeos-v1.0.0";
+const CACHE_NAME = "homeos-v1.0.3";
+const CDN_CACHE_NAME = "homeos-cdn-v1";
 
-// App Shell v1.0.0 (ligero: sin precachear fotos/ ni videos/; 100% de rutas verificadas en disco)
+// App Shell v1.0.2 (ligero: sin precachear fotos/ ni videos/; 100% de rutas verificadas en disco)
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -43,6 +44,29 @@ const ASSETS_TO_CACHE = [
   "./icons/icon-512.png",
 ];
 
+// Rutas HTML del App Shell servidas con Stale-While-Revalidate instantáneo
+const SHELL_HTML_PATHS = new Set([
+  "",
+  "index.html",
+  "hogar.html",
+  "nosotros.html",
+  "ocio.html",
+  "login.html",
+  "register.html",
+]);
+
+function isEsmCdn(url) {
+  return url.hostname === "esm.sh" || url.hostname.endsWith(".esm.sh");
+}
+
+function isShellHtmlRoute(url) {
+  if (url.origin !== self.location.origin) return false;
+  const parts = url.pathname.split("/").filter(Boolean);
+  const last = parts[parts.length - 1] || "";
+  if (!last || !last.includes(".")) return true;
+  return SHELL_HTML_PATHS.has(last.toLowerCase());
+}
+
 // Rutas excluidas de caché en runtime (datos dinámicos y media pesada)
 function shouldBypassCache(url, request) {
   if (
@@ -74,14 +98,14 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// Activación: limpiar cachés antiguas y notificar nueva versión
+// Activación: limpiar cachés antiguas (conservando CDN_CACHE_NAME) y notificar nueva versión
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== CDN_CACHE_NAME)
           .map((key) => caches.delete(key))
       );
 
@@ -103,13 +127,68 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
 
+  // 1. Network-Only para APIs dinámicas (Supabase, Formspree) y media local pesada
   if (shouldBypassCache(url, request)) {
     event.respondWith(fetch(request));
     return;
   }
 
-  // Navegaciones HTML: Network-First con fallback a caché e index.html
+  // 2. Cache-First para esm.sh (@supabase/supabase-js y sub-módulos) -> respuesta < 2ms
+  if (isEsmCdn(url)) {
+    event.respondWith(
+      caches.open(CDN_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((networkResponse) => {
+            if (
+              networkResponse &&
+              networkResponse.status === 200 &&
+              (networkResponse.type === "cors" || networkResponse.type === "basic")
+            ) {
+              cache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
+          });
+        })
+      )
+    );
+    return;
+  }
+
+  // 3. Navegaciones HTML: Stale-While-Revalidate para el App Shell (< 10ms)
   if (request.mode === "navigate") {
+    if (isShellHtmlRoute(url)) {
+      event.respondWith(
+        caches.open(CACHE_NAME).then(async (cache) => {
+          const cached = await cache.match(request, { ignoreSearch: true });
+          const networkUpdate = fetch(request)
+            .then((networkResponse) => {
+              if (
+                networkResponse &&
+                networkResponse.status === 200 &&
+                networkResponse.type === "basic"
+              ) {
+                // Guardar bajo la URL limpia sin querystring para futuras coincidencias
+                const cleanUrl = url.origin + url.pathname;
+                cache.put(cleanUrl, networkResponse.clone());
+              }
+              return networkResponse;
+            })
+            .catch(() => null);
+
+          if (cached) {
+            event.waitUntil(networkUpdate);
+            return cached;
+          }
+
+          const fresh = await networkUpdate;
+          return fresh || cache.match("./index.html");
+        })
+      );
+      return;
+    }
+
+    // Resto de páginas secundarias: Network-First con fallback a caché
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
@@ -124,16 +203,17 @@ self.addEventListener("fetch", (event) => {
           return networkResponse;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
+          const cached = await caches.match(request, { ignoreSearch: true });
           return cached || caches.match("./index.html");
         })
     );
     return;
   }
 
-  // Assets estáticos (CSS, JS, iconos): Stale-While-Revalidate
+  // 4. Assets estáticos (CSS, JS, iconos): Stale-While-Revalidate
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(request);
       const networkFetch = fetch(request)
         .then((networkResponse) => {
           if (
@@ -141,14 +221,18 @@ self.addEventListener("fetch", (event) => {
             networkResponse.status === 200 &&
             (networkResponse.type === "basic" || networkResponse.type === "cors")
           ) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            cache.put(request, networkResponse.clone());
           }
           return networkResponse;
         })
-        .catch(() => cachedResponse);
+        .catch(() => cached);
 
-      return cachedResponse || networkFetch;
+      if (cached) {
+        event.waitUntil(networkFetch);
+        return cached;
+      }
+
+      return networkFetch;
     })
   );
 });

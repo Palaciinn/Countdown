@@ -177,7 +177,7 @@ function initEventosPage() {
         minute: "2-digit",
       })}</p>
       <div class="countdown"></div>
-      ${!isBirthday ? `<button class="delete-btn">🗑️ Eliminar</button>` : ""}
+      ${!isBirthday ? `<button class="delete-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M19 6l-1 13.5A2 2 0 0 1 16 21.5H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg> Eliminar</button>` : ""}
     `;
 
     dynamicList.appendChild(card);

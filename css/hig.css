@@ -11,15 +11,17 @@
 }
 
 ::view-transition-old(root) {
-  animation: hig-vt-fade-out 160ms var(--ease-standard) both;
+  animation: hig-vt-fade-out 110ms ease-out both;
 }
 
 ::view-transition-new(root) {
-  animation: hig-vt-fade-in 220ms var(--ease-spring) both;
+  animation: hig-vt-fade-in 140ms ease-out both;
 }
 
 ::view-transition-old(hig-tabbar),
-::view-transition-new(hig-tabbar) {
+::view-transition-new(hig-tabbar),
+::view-transition-old(hig-tabbar-scrim),
+::view-transition-new(hig-tabbar-scrim) {
   animation: none;
   mix-blend-mode: normal;
 }
@@ -30,8 +32,8 @@
 }
 
 @keyframes hig-vt-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 /* --------------------------------------------------------------------------
@@ -47,12 +49,12 @@
 html {
   font-family: var(--font-sans);
   font-size: 16px;
+  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-size-adjust: 100%;
   background-color: var(--bg-primary);
   color: var(--label-primary);
-  overflow-x: clip;
 }
 
 body.hig-app {
@@ -64,16 +66,15 @@ body.hig-app {
   font-size: var(--text-body);
   line-height: 1.4;
   letter-spacing: var(--tracking-normal);
-  overflow-x: clip;
   padding-top: var(--safe-top);
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
-  padding-bottom: calc(var(--tabbar-height) + var(--tabbar-gap) + var(--safe-bottom) + var(--space-6));
+  padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
 }
 
 body.hig-sheet-open {
   overflow: hidden;
-  touch-action: none;
+  overscroll-behavior: none;
 }
 
 img,
@@ -153,6 +154,7 @@ time,
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  overflow-x: clip;
 }
 
 .hig-topbar {
@@ -548,16 +550,17 @@ time,
   z-index: var(--z-sheet);
   width: 100%;
   max-width: var(--content-max-width);
-  max-height: min(88dvh, 720px);
+  max-height: 90dvh;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background-color: var(--material-sheet);
   border-top-left-radius: var(--radius-sheet);
   border-top-right-radius: var(--radius-sheet);
   border-top: 0.5px solid var(--material-border);
   box-shadow: var(--shadow-sheet);
-  padding-bottom: calc(var(--space-4) + var(--safe-bottom));
+  padding-bottom: 0;
   transform: translate3d(0, 105%, 0);
   visibility: hidden;
   transition: transform var(--dur-sheet) var(--ease-spring), visibility var(--dur-sheet) var(--ease-spring);
@@ -574,6 +577,7 @@ time,
 }
 
 .hig-sheet__grabber {
+  flex-shrink: 0;
   display: flex;
   justify-content: center;
   padding: var(--space-2) 0 var(--space-1);
@@ -590,12 +594,14 @@ time,
 }
 
 .hig-sheet__header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4) var(--space-3);
   border-bottom: 0.5px solid var(--separator-subtle);
+  touch-action: none;
 }
 
 .hig-sheet__title {
@@ -605,35 +611,76 @@ time,
   color: var(--label-primary);
 }
 
+.hig-sheet > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .hig-sheet__body {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   padding: var(--space-4);
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
+.hig-sheet__body:has(+ .hig-sheet__footer) {
+  padding-bottom: var(--space-4);
+}
+
 .hig-sheet__footer {
-  padding: var(--space-3) var(--space-4) 0;
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  border-top: 0.5px solid var(--separator-subtle);
+  background-color: var(--material-sheet);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 /* --------------------------------------------------------------------------
-   7. Tab Bar Inferior Flotante (4 pestañas fijas + backdrop-filter: blur(20px))
+   7. Cortina Inferior Degradada + Tab Bar Flotante (backdrop-filter: blur(20px))
    -------------------------------------------------------------------------- */
-.hig-tabbar {
+.hig-tabbar-scrim {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--tabbar-gap) + var(--safe-bottom));
+  bottom: 0;
+  height: calc(104px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-tabbar-scrim);
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--hig-bg) 68%,
+    var(--hig-bg) 100%
+  );
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--hig-bg) 78%, transparent) 38%,
+    var(--hig-bg) 68%,
+    var(--hig-bg) 100%
+  );
+  view-transition-name: hig-tabbar-scrim;
+}
+
+.hig-tabbar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   z-index: var(--z-tabbar);
-  display: flex;
-  justify-content: center;
-  padding-inline: max(var(--space-4), var(--safe-left)) max(var(--space-4), var(--safe-right));
+  width: min(calc(100% - 32px), 440px);
   pointer-events: none;
   view-transition-name: hig-tabbar;
 }
@@ -641,7 +688,6 @@ time,
 .hig-tabbar__inner {
   pointer-events: auto;
   width: 100%;
-  max-width: 440px;
   min-height: var(--tabbar-height);
   padding: 6px;
   display: grid;

@@ -133,16 +133,25 @@ export function navigateTo(href) {
 }
 
 /**
- * Monta la Tab Bar flotante compartida al final de <body>.
+ * Monta la Tab Bar flotante compartida SIEMPRE como hijo directo de <body>
+ * para garantizar position: fixed consistente en iOS PWA.
  */
-export function mountTabBar({ activeTab, container = document.body } = {}) {
-  if (!container) return null;
+export function mountTabBar({ activeTab } = {}) {
+  const host = document.body;
+  if (!host) return null;
 
   // Evita montajes duplicados
-  const existing = document.getElementById("hig-tabbar");
-  if (existing) existing.remove();
+  document.getElementById("hig-tabbar-scrim")?.remove();
+  document.getElementById("hig-tabbar")?.remove();
 
   const currentId = detectActiveTab(activeTab);
+
+  // Cortina inferior degradada fija justo detrás de la Tab Bar (z-index: 490)
+  const scrim = document.createElement("div");
+  scrim.id = "hig-tabbar-scrim";
+  scrim.className = "hig-tabbar-scrim";
+  scrim.setAttribute("aria-hidden", "true");
+  host.appendChild(scrim);
 
   const nav = document.createElement("nav");
   nav.id = "hig-tabbar";
@@ -177,8 +186,71 @@ export function mountTabBar({ activeTab, container = document.body } = {}) {
   }
 
   nav.appendChild(inner);
-  container.appendChild(nav);
+  host.appendChild(nav);
+
+  // Precarga silenciosa de vistas hermanas cuando el hilo esté libre
+  scheduleSiblingPrefetch(currentId);
+
   return nav;
+}
+
+const VIEW_PREFETCH_MAP = {
+  hoy: ["index.html", "css/hoy.css", "js/hoy.js"],
+  hogar: ["hogar.html", "css/hogar.css", "js/hogar.js"],
+  nosotros: ["nosotros.html", "css/nosotros.css", "js/nosotros.js"],
+  ocio: ["ocio.html", "css/ocio.css", "js/ocio.js", "js/palabra-data.js"],
+};
+
+let prefetchedOnce = false;
+
+/**
+ * Precarga silenciosamente las otras 3 pantallas principales (HTML, CSS y JS)
+ * usando requestIdleCallback (con fallback para iOS Safari) para calentar caché.
+ */
+export function scheduleSiblingPrefetch(currentTabId) {
+  if (prefetchedOnce) return;
+  if (navigator.connection?.saveData) return;
+  prefetchedOnce = true;
+
+  const runPrefetch = () => {
+    const head = document.head;
+    if (!head) return;
+
+    for (const [tabId, files] of Object.entries(VIEW_PREFETCH_MAP)) {
+      if (tabId === currentTabId) continue;
+
+      for (const file of files) {
+        const url = resolveAppUrl(file);
+        if (file.endsWith(".js")) {
+          const link = document.createElement("link");
+          link.rel = "modulepreload";
+          link.href = url;
+          head.appendChild(link);
+        } else {
+          const link = document.createElement("link");
+          link.rel = "prefetch";
+          link.href = url;
+          if (file.endsWith(".css")) link.as = "style";
+          else if (file.endsWith(".html")) link.as = "document";
+          head.appendChild(link);
+        }
+      }
+    }
+  };
+
+  const trigger = () => {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(runPrefetch, { timeout: 1800 });
+    } else {
+      setTimeout(runPrefetch, 450);
+    }
+  };
+
+  if (document.readyState === "complete") {
+    trigger();
+  } else {
+    window.addEventListener("load", trigger, { once: true });
+  }
 }
 
 /**
@@ -226,11 +298,15 @@ export function createBottomSheet(sheetEl, backdropEl) {
     if (e.key === "Escape" && isOpen) close();
   });
 
-  // Gesto táctil de arrastre hacia abajo para cerrar
-  const dragHandle = sheetEl.querySelector(".hig-sheet__grabber") || sheetEl;
+  // Gesto táctil de arrastre hacia abajo SOLO desde el grabber o la cabecera
+  // (nunca interfiere con el scroll interno de .hig-sheet__body en formularios altos)
+  const grabber = sheetEl.querySelector(".hig-sheet__grabber");
+  const header = sheetEl.querySelector(".hig-sheet__header");
+  const dragHandles = [grabber, header].filter(Boolean);
 
   const onTouchStart = (e) => {
     if (!isOpen || !e.touches?.length) return;
+    if (e.target.closest("button, a, input, select, textarea")) return;
     dragStartY = e.touches[0].clientY;
     currentDeltaY = 0;
     sheetEl.classList.add("is-dragging");
@@ -257,9 +333,11 @@ export function createBottomSheet(sheetEl, backdropEl) {
     currentDeltaY = 0;
   };
 
-  dragHandle.addEventListener("touchstart", onTouchStart, { passive: true });
-  dragHandle.addEventListener("touchmove", onTouchMove, { passive: true });
-  dragHandle.addEventListener("touchend", onTouchEnd, { passive: true });
+  for (const handle of dragHandles) {
+    handle.addEventListener("touchstart", onTouchStart, { passive: true });
+    handle.addEventListener("touchmove", onTouchMove, { passive: true });
+    handle.addEventListener("touchend", onTouchEnd, { passive: true });
+  }
 
   return { open, close, isOpen: () => isOpen };
 }

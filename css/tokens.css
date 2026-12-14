@@ -9,6 +9,7 @@
 
   /* 1. Superficies y Fondos (Apple Grouped Backgrounds) */
   --bg-primary: #F2F2F7;
+  --hig-bg: var(--bg-primary);
   --bg-surface: #FFFFFF;
   --bg-elevated: #FFFFFF;
   --bg-tertiary: #E5E5EA;
@@ -120,6 +121,7 @@
 
   /* 12. Capas (z-index) — Jerarquía estricta Apple HIG */
   --z-sticky: 20;
+  --z-tabbar-scrim: 490;
   --z-tabbar: 500;
   --z-lightbox: 800;
   --z-sheet-backdrop: 990;

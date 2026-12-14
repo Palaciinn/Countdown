@@ -23,6 +23,7 @@ import { fetchRecados, toggleRecado, createRecado } from "../recados.js";
 // ==========================================================================
 const UNLOCK_KEY = "unlockUntilTs";
 const STATUS_CACHE_KEY = "homeos:partner_status_cache";
+const HOY_CACHE_KEY = "homeos_cache_hoy";
 const TOTAL_MOOD_VIDEOS = 15;
 
 // Fechas clave de la pareja (Vista 1 del widget contador)
@@ -157,6 +158,28 @@ function splitDuration(ms) {
 
 function pad2(n) {
   return String(n).padStart(2, "0");
+}
+
+function getLocalDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate()
+  ).padStart(2, "0")}`;
+}
+
+function readHoyCache() {
+  try {
+    const raw = localStorage.getItem(HOY_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeHoyCache(patch) {
+  try {
+    const current = readHoyCache();
+    localStorage.setItem(HOY_CACHE_KEY, JSON.stringify({ ...current, ...patch }));
+  } catch {}
 }
 
 function getTimeGreeting(date = new Date()) {
@@ -675,7 +698,6 @@ function initStatusSheets() {
 
   loadStatusCache();
   renderStatusPills();
-  fetchPartnerStatuses();
   subscribePartnerStatus();
 }
 
@@ -770,7 +792,14 @@ function startCountersTicker() {
   tick();
 }
 
-async function initCounterCarousel() {
+async function loadNextEvent() {
+  const { event } = await fetchProximoEvento();
+  state.nextEvent = event;
+  writeHoyCache({ nextEvent: event });
+  renderNextEventCounter(Date.now());
+}
+
+function initCounterCarousel() {
   const carousel = document.getElementById("hoy-carousel");
   const dots = document.querySelectorAll(".hoy-dot");
   const swapBtn = document.getElementById("couple-swap-btn");
@@ -815,11 +844,6 @@ async function initCounterCarousel() {
   }
 
   startCountersTicker();
-
-  // Cargar próximo evento desde eventos.js (Supabase + cumpleaños fijos)
-  const { event } = await fetchProximoEvento();
-  state.nextEvent = event;
-  renderNextEventCounter(Date.now());
 }
 
 // ==========================================================================
@@ -888,6 +912,7 @@ function renderRecados() {
       showToast("Pendiente completado ✓");
       setTimeout(() => {
         state.recados = state.recados.filter((r) => r.id !== recado.id);
+        writeHoyCache({ recados: state.recados });
         renderRecados();
       }, 360);
     });
@@ -912,6 +937,7 @@ async function loadPendingRecados() {
       return;
     }
     state.recados = data || [];
+    writeHoyCache({ recados: state.recados });
     renderRecados();
   } catch (err) {
     console.warn("Error de red al cargar recados:", err);
@@ -995,6 +1021,7 @@ function initRecadosWidget() {
 
     if (data) {
       state.recados.push(data);
+      writeHoyCache({ recados: state.recados });
     } else {
       await loadPendingRecados();
     }
@@ -1004,14 +1031,12 @@ function initRecadosWidget() {
     recadoSheet?.close();
     showToast("Pendiente añadido ✓");
   });
-
-  loadPendingRecados();
 }
 
 // ==========================================================================
 // 5.5 Resumen "Qué comemos hoy" (conectado a `menu_semanal`)
 // ==========================================================================
-async function loadMenuDeHoy() {
+function renderMenuDeHoy(menuData) {
   const card = document.getElementById("hoy-menu-card");
   const comidaRow = document.getElementById("hoy-menu-comida-row");
   const comidaText = document.getElementById("hoy-menu-comida-text");
@@ -1019,7 +1044,28 @@ async function loadMenuDeHoy() {
   const cenaText = document.getElementById("hoy-menu-cena-text");
   if (!card) return;
 
+  const comida = menuData?.comida || "";
+  const cena = menuData?.cena || "";
+
+  if (!comida && !cena) {
+    card.hidden = true;
+    return;
+  }
+
+  if (comidaRow && comidaText) {
+    comidaRow.hidden = !comida;
+    comidaText.textContent = comida;
+  }
+  if (cenaRow && cenaText) {
+    cenaRow.hidden = !cena;
+    cenaText.textContent = cena;
+  }
+  card.hidden = false;
+}
+
+async function loadMenuDeHoy() {
   const todayIso = ((new Date().getDay() + 6) % 7) + 1; // 1 = Lunes .. 7 = Domingo
+  const dateStr = getLocalDateKey();
 
   try {
     const { data, error } = await supabase
@@ -1027,32 +1073,17 @@ async function loadMenuDeHoy() {
       .select("tipo, plato")
       .eq("dia_semana", todayIso);
 
-    if (error || !Array.isArray(data)) {
-      card.hidden = true;
-      return;
-    }
+    if (error || !Array.isArray(data)) return;
 
-    const comida = data.find((r) => r.tipo === "comida")?.plato?.trim() || "";
-    const cena = data.find((r) => r.tipo === "cena")?.plato?.trim() || "";
-
-    if (!comida && !cena) {
-      card.hidden = true;
-      return;
-    }
-
-    if (comidaRow && comidaText) {
-      comidaRow.hidden = !comida;
-      comidaText.textContent = comida;
-    }
-    if (cenaRow && cenaText) {
-      cenaRow.hidden = !cena;
-      cenaText.textContent = cena;
-    }
-
-    card.hidden = false;
+    const menuHoy = {
+      dateStr,
+      comida: data.find((r) => r.tipo === "comida")?.plato?.trim() || "",
+      cena: data.find((r) => r.tipo === "cena")?.plato?.trim() || "",
+    };
+    writeHoyCache({ menuHoy });
+    renderMenuDeHoy(menuHoy);
   } catch (err) {
     console.warn("No se pudo cargar el menú de hoy:", err);
-    card.hidden = true;
   }
 }
 
@@ -1060,10 +1091,7 @@ async function loadMenuDeHoy() {
 // 5.6 Tarjeta "✨ Un recuerdo" (foto diaria determinista de `media_galeria`)
 // ==========================================================================
 function getDailySeedHash(date = new Date()) {
-  const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
-    2,
-    "0"
-  )}-${String(date.getDate()).padStart(2, "0")}`;
+  const key = getLocalDateKey(date);
   let hash = 2166136261;
   for (let i = 0; i < key.length; i++) {
     hash ^= key.charCodeAt(i);
@@ -1072,12 +1100,44 @@ function getDailySeedHash(date = new Date()) {
   return hash >>> 0;
 }
 
-async function loadRecuerdoDelDia() {
+function renderRecuerdoDelDia(item) {
   const card = document.getElementById("hoy-memory-card");
   const imgEl = document.getElementById("hoy-memory-img");
   const descEl = document.getElementById("hoy-memory-desc");
   const dateEl = document.getElementById("hoy-memory-date");
   if (!card || !imgEl) return;
+
+  if (!item?.publicUrl) {
+    card.hidden = true;
+    return;
+  }
+
+  imgEl.src = item.publicUrl;
+  imgEl.alt = item.description || "Recuerdo del día";
+  card.href =
+    item.id != null
+      ? `nosotros.html?recuerdo=${encodeURIComponent(item.id)}#recuerdos`
+      : "nosotros.html#recuerdos";
+
+  const formattedDate = item.created_at
+    ? new Date(item.created_at).toLocaleDateString("es-ES", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "";
+
+  if (descEl) {
+    descEl.textContent = item.description?.trim() || "Vuelve a ver este momento";
+  }
+  if (dateEl) {
+    dateEl.textContent = formattedDate;
+  }
+  card.hidden = false;
+}
+
+async function loadRecuerdoDelDia() {
+  const dateStr = getLocalDateKey();
 
   try {
     const { data, error } = await supabase
@@ -1087,7 +1147,8 @@ async function loadRecuerdoDelDia() {
       .order("id", { ascending: true });
 
     if (error || !Array.isArray(data) || data.length === 0) {
-      card.hidden = true;
+      writeHoyCache({ recuerdoHoy: { dateStr, publicUrl: "" } });
+      renderRecuerdoDelDia(null);
       return;
     }
 
@@ -1097,33 +1158,37 @@ async function loadRecuerdoDelDia() {
       .from("galeria")
       .getPublicUrl(item.file_path);
 
-    if (!pub?.publicUrl) {
-      card.hidden = true;
-      return;
-    }
-
-    imgEl.src = pub.publicUrl;
-    imgEl.alt = item.description || "Recuerdo del día";
-
-    const formattedDate = item.created_at
-      ? new Date(item.created_at).toLocaleDateString("es-ES", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })
-      : "";
-
-    if (descEl) {
-      descEl.textContent = item.description?.trim() || "Vuelve a ver este momento";
-    }
-    if (dateEl) {
-      dateEl.textContent = formattedDate;
-    }
-
-    card.hidden = false;
+    const snapshot = {
+      id: item.id,
+      dateStr,
+      publicUrl: pub?.publicUrl || "",
+      description: item.description || "",
+      created_at: item.created_at || null,
+    };
+    writeHoyCache({ recuerdoHoy: snapshot });
+    renderRecuerdoDelDia(snapshot);
   } catch (err) {
     console.warn("No se pudo cargar el recuerdo del día:", err);
-    card.hidden = true;
+  }
+}
+
+function hydrateHoyFromCache() {
+  const cache = readHoyCache();
+  const todayKey = getLocalDateKey();
+
+  if (cache.nextEvent) {
+    state.nextEvent = cache.nextEvent;
+    renderNextEventCounter(Date.now());
+  }
+  if (Array.isArray(cache.recados)) {
+    state.recados = cache.recados;
+    renderRecados();
+  }
+  if (cache.menuHoy?.dateStr === todayKey) {
+    renderMenuDeHoy(cache.menuHoy);
+  }
+  if (cache.recuerdoHoy?.dateStr === todayKey) {
+    renderRecuerdoDelDia(cache.recuerdoHoy);
   }
 }
 
@@ -1187,11 +1252,19 @@ document.addEventListener("DOMContentLoaded", () => {
   initProfileSheet();
   initStatusSheets();
   initCounterCarousel();
-  loadMenuDeHoy();
-  loadRecuerdoDelDia();
   initRecadosWidget();
   initPhraseCard();
   initServiceWorker();
+
+  // Render instantáneo (0ms) desde caché local + revalidación paralela en Supabase
+  hydrateHoyFromCache();
+  Promise.all([
+    fetchPartnerStatuses(),
+    loadNextEvent(),
+    loadMenuDeHoy(),
+    loadRecuerdoDelDia(),
+    loadPendingRecados(),
+  ]);
 });
 
 window.addEventListener("beforeunload", () => {

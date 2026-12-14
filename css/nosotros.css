@@ -384,6 +384,18 @@
   object-fit: contain;
   display: block;
   margin: auto;
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+img.hig-lightbox__media {
+  touch-action: none;
+}
+
+video.hig-lightbox__media {
+  touch-action: auto;
 }
 
 .hig-lightbox__media[hidden] {
@@ -702,14 +714,13 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--label-tertiary);
+  color: var(--status-danger);
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .fecha-delete-btn:active {
-  color: var(--status-danger);
-  background-color: rgba(255, 59, 48, 0.12);
+  background-color: rgba(255, 59, 48, 0.14);
 }
 
 .fecha-countdown {

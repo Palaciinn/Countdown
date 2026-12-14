@@ -15,6 +15,7 @@ import {
 // ==========================================================================
 // Constantes
 // ==========================================================================
+const OCIO_CACHE_KEY = "homeos_cache_ocio";
 const MAX_ATTEMPTS = 6;
 const WORD_LENGTH = 5;
 const KEYBOARD_ROWS = [
@@ -170,13 +171,13 @@ function openAuthPromptSheet(intent) {
   if (intent === "apalabras") {
     if (msgEl) {
       msgEl.textContent =
-        "Necesitas iniciar sesión como Ángel o Lily para registrar tu puntuación de Apalabras en el duelo.";
+        "Necesitas iniciar sesión como Angel o Lily para registrar tu puntuación de Apalabras en el duelo.";
     }
     if (localBtn) localBtn.hidden = true;
   } else {
     if (msgEl) {
       msgEl.textContent =
-        "Inicia sesión como Ángel o Lily para guardar tu partida en el duelo y sumar a vuestra racha. Si juegas sin sesión, se guardará en local hasta que entres.";
+        "Inicia sesión como Angel o Lily para guardar tu partida en el duelo y sumar a vuestra racha. Si juegas sin sesión, se guardará en local hasta que entres.";
     }
     if (localBtn) localBtn.hidden = false;
   }
@@ -233,6 +234,25 @@ async function syncLocalWordIfNeeded() {
   }
 }
 
+function saveOcioCache() {
+  try {
+    localStorage.setItem(OCIO_CACHE_KEY, JSON.stringify({ scores: state.scores }));
+  } catch {}
+}
+
+function hydrateOcioFromCache() {
+  try {
+    const raw = localStorage.getItem(OCIO_CACHE_KEY);
+    if (!raw) return;
+    const snap = JSON.parse(raw);
+    if (Array.isArray(snap.scores)) {
+      state.scores = snap.scores;
+      renderDuelSummary();
+      renderTodayCards();
+    }
+  } catch {}
+}
+
 async function loadDailyScores() {
   try {
     const { data, error } = await supabase
@@ -242,6 +262,7 @@ async function loadDailyScores() {
 
     if (error) throw error;
     state.scores = data || [];
+    saveOcioCache();
   } catch (err) {
     console.warn("Error cargando daily_game_scores:", err);
   }
@@ -288,6 +309,7 @@ async function upsertDailyScore({ gameType, solved, attempts, hints = 0, shareGr
       else state.scores.unshift(data);
     }
 
+    saveOcioCache();
     renderDuelSummary();
     renderTodayCards();
     return { ok: true };
@@ -1033,6 +1055,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initAuthPromptSheet();
   initWordGame();
   initApalabrasSheet();
+  // Render instantáneo (0ms) desde caché local + revalidación contra Supabase
+  hydrateOcioFromCache();
   loadDailyScores();
   initRealtime();
 });

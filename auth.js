@@ -164,7 +164,7 @@ export function consumePostLoginRedirect(defaultUrl = "index.html") {
 export async function registerPlayer({ name, passphrase }) {
   const allowed = ["angel", "lily"];
   const n = String(name || "").toLowerCase();
-  if (!allowed.includes(n)) throw new Error("Debes elegir Ángel o Lily.");
+  if (!allowed.includes(n)) throw new Error("Debes elegir Angel o Lily.");
   if (!passphrase || passphrase.length < 3) throw new Error("La palabra clave debe tener al menos 3 caracteres.");
 
   // ¿Ya existe?
