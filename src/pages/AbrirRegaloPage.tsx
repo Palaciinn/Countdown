@@ -15,20 +15,40 @@ const HOLD_DURATION_MS = 2000;
 const RING_RADIUS = 74;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-// 20 partículas sutiles realmente animadas (CSS translate3d vertical lento)
-const AMBIENT_PARTICLES = Array.from({ length: 20 }, (_, i) => ({
+// 22 partículas sutiles animadas (calibradas tanto para fondo claro #F2F2F7 como oscuro #000000)
+const AMBIENT_PARTICLES = Array.from({ length: 22 }, (_, i) => ({
   id: i,
-  leftPct: ((i * 39 + 6) % 92) + 4,
-  size: 2.5 + (i % 3) * 1.1,
-  durSec: 14 + (i % 6) * 2.2,
-  delaySec: -((i * 2.3) % 18),
+  leftPct: ((i * 37 + 6) % 92) + 4,
+  size: 2.5 + (i % 3) * 1.25,
+  durSec: 13.5 + (i % 6) * 2.1,
+  delaySec: -((i * 2.1) % 18),
   driftPx: (i % 2 === 0 ? 1 : -1) * (8 + (i % 4) * 5),
-  opacity: 0.16 + (i % 4) * 0.06,
-  warm: i % 3 === 0,
+  darkOpacity: 0.14 + (i % 4) * 0.055,
+  lightOpacity: 0.24 + (i % 4) * 0.06,
+  tone: (i % 3 === 0 ? "gold" : i % 3 === 1 ? "silver" : "rose") as
+    | "gold"
+    | "silver"
+    | "rose",
 }));
 
+function runViewTransitionNav(action: () => void) {
+  const reducedMotion = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+  const docWithVT = document as Document & {
+    startViewTransition?: (cb: () => void) => unknown;
+  };
+  if (typeof docWithVT.startViewTransition === "function" && !reducedMotion) {
+    try {
+      docWithVT.startViewTransition(action);
+      return;
+    } catch {}
+  }
+  action();
+}
+
 /**
- * Destellos ligeros en <canvas> adaptados a Claro (plateado/cálido) y Oscuro (blanco/dorado).
+ * Destellos limpios en <canvas> calibrados para Modo Claro y Modo Oscuro.
  */
 function RevealSparkles({ active, isDark }: { active: boolean; isDark: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -55,21 +75,21 @@ function RevealSparkles({ active, isDark }: { active: boolean; isDark: boolean }
           "rgba(255, 255, 255, 0.65)",
         ]
       : [
-          "rgba(29, 29, 31, 0.72)",
-          "rgba(142, 142, 147, 0.78)",
-          "rgba(202, 158, 60, 0.82)",
-          "rgba(110, 110, 115, 0.65)",
+          "rgba(202, 161, 82, 0.85)",
+          "rgba(154, 154, 162, 0.75)",
+          "rgba(216, 143, 160, 0.72)",
+          "rgba(29, 29, 31, 0.55)",
         ];
 
-    const sparks = Array.from({ length: 56 }, (_, idx) => {
-      const angle = (Math.PI * 2 * idx) / 56 + (Math.random() - 0.5) * 0.35;
-      const speed = 2.8 + Math.random() * 6.5;
+    const sparks = Array.from({ length: 58 }, (_, idx) => {
+      const angle = (Math.PI * 2 * idx) / 58 + (Math.random() - 0.5) * 0.35;
+      const speed = 2.8 + Math.random() * 6.4;
       return {
         x: w / 2,
         y: h * 0.46,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 2.2,
-        r: 1.5 + Math.random() * 2.4,
+        r: 1.6 + Math.random() * 2.4,
         color: colors[idx % colors.length],
       };
     });
@@ -117,8 +137,8 @@ function RevealSparkles({ active, isDark }: { active: boolean; isDark: boolean }
 
 /**
  * Unboxing interactivo dentro de la PWA (`#/abrir-regalo`).
- * Se adapta nativamente al tema Claro (`#F2F2F7`, estética Apple Card / AirPods)
- * y al tema Oscuro (`#000000`, estética Apple Watch / AirDrop) sin romper `theme-color`.
+ * Respeta estrictamente `useTheme()` sin tocar `<meta name="theme-color">`
+ * (gestionado únicamente por `ThemeContext`).
  */
 export function AbrirRegaloPage() {
   const navigate = useNavigate();
@@ -225,7 +245,7 @@ export function AbrirRegaloPage() {
         trip_widget_visible: true,
       });
       toast.success("Guardado en tu Cartera de Viaje");
-      navigate("/viaje", { replace: true });
+      runViewTransitionNav(() => navigate("/viaje", { replace: true }));
     } catch {
       toast.error("No se pudo guardar ahora, inténtalo de nuevo");
     }
@@ -235,13 +255,15 @@ export function AbrirRegaloPage() {
 
   return (
     <div
-      className="fixed inset-0 z-[950] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#F2F2F7] text-[#1D1D1F] dark:bg-black dark:text-white"
+      className={`fixed inset-0 z-[950] flex h-[100dvh] w-screen flex-col overflow-hidden ${
+        isDark ? "bg-black text-white" : "bg-[#F2F2F7] text-[#1D1D1F]"
+      }`}
       style={{
         paddingTop: "calc(16px + env(safe-area-inset-top, 0px))",
         paddingBottom: "calc(28px + env(safe-area-inset-bottom, 0px))",
         backgroundImage: isDark
           ? "none"
-          : "radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.85) 0%, rgba(242, 242, 247, 0) 64%)",
+          : "radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.94) 0%, rgba(212, 175, 55, 0.07) 42%, rgba(242, 242, 247, 0) 70%)",
       }}
     >
       {/* Partículas ambientales sutiles en movimiento continuo (GPU translate3d) */}
@@ -257,19 +279,22 @@ export function AbrirRegaloPage() {
             "--gp-dur": `${p.durSec}s`,
             "--gp-delay": `${p.delaySec}s`,
             "--gp-drift": `${p.driftPx}px`,
-            "--gp-opacity": p.opacity,
+            "--gp-opacity": isDark ? p.darkOpacity : p.lightOpacity,
           } as CSSProperties;
+
+          const particleColorClass = isDark
+            ? "bg-white shadow-[0_0_8px_rgba(255,255,255,0.5)]"
+            : p.tone === "gold"
+            ? "bg-[#C9A45C] shadow-[0_0_6px_rgba(201,164,92,0.35)]"
+            : p.tone === "rose"
+            ? "bg-[#D88FA0] shadow-[0_0_6px_rgba(216,143,160,0.30)]"
+            : "bg-[#9A9AA0]";
+
           return (
             <span
               key={p.id}
               style={style}
-              className={`gift-particle ${
-                isDark
-                  ? "bg-white shadow-[0_0_8px_rgba(255,255,255,0.5)]"
-                  : p.warm
-                  ? "bg-[#C7A15B]"
-                  : "bg-[#8E8E93]"
-              }`}
+              className={`gift-particle ${particleColorClass}`}
             />
           );
         })}
@@ -282,9 +307,15 @@ export function AbrirRegaloPage() {
       <div className="relative z-20 flex justify-end px-4">
         <button
           type="button"
-          onClick={() => navigate("/", { replace: true })}
+          onClick={() =>
+            runViewTransitionNav(() => navigate("/", { replace: true }))
+          }
           aria-label="Cerrar"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-black/[0.06] text-[#6E6E73] transition active:scale-95 active:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-white/65 dark:active:text-white"
+          className={`flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95 ${
+            isDark
+              ? "bg-white/10 text-white"
+              : "bg-black/[0.06] text-[#1D1D1F]"
+          }`}
         >
           <X className="h-5 w-5" />
         </button>
@@ -292,11 +323,15 @@ export function AbrirRegaloPage() {
 
       <div className="relative z-10 mx-auto flex w-full max-w-[400px] flex-1 flex-col items-center justify-center px-6">
         {/* ================================================================
-            VISTA 1: Mantener pulsado (Claro Apple Card / Oscuro Apple Watch)
+            VISTA 1: Mantener pulsado (Claro Apple Card / Oscuro OLED)
             ================================================================ */}
         {!revealed ? (
           <div className="flex flex-col items-center gap-12 text-center">
-            <h1 className="text-[28px] font-semibold tracking-tight text-[#1D1D1F] dark:text-white/95">
+            <h1
+              className={`text-[28px] font-semibold tracking-tight ${
+                isDark ? "text-white/95" : "text-[#1D1D1F]"
+              }`}
+            >
               Para Lily
             </h1>
 
@@ -309,7 +344,7 @@ export function AbrirRegaloPage() {
                 style={{
                   background: isDark
                     ? "radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 45%, transparent 72%)"
-                    : "radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(212,175,55,0.12) 48%, transparent 74%)",
+                    : "radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(212,175,55,0.14) 48%, transparent 74%)",
                 }}
               />
 
@@ -357,32 +392,46 @@ export function AbrirRegaloPage() {
                     style={{
                       filter: isDark
                         ? "drop-shadow(0 0 8px rgba(255,255,255,0.55))"
-                        : "drop-shadow(0 2px 6px rgba(0,0,0,0.16))",
+                        : "drop-shadow(0 2px 6px rgba(0,0,0,0.14))",
                     }}
                   />
                 </svg>
 
                 <span
-                  className={`flex h-[128px] w-[128px] items-center justify-center rounded-full border transition-colors duration-200 ${
+                  className={`flex h-[128px] w-[128px] items-center justify-center rounded-full border transition-all duration-200 ${
                     isDark
                       ? isHolding
                         ? "border-white/15 bg-white/[0.14]"
                         : "border-white/10 bg-white/[0.06]"
                       : isHolding
-                      ? "border-black/10 bg-white shadow-md"
-                      : "border-black/5 bg-white shadow-sm"
+                      ? "border-black/[0.08] bg-white shadow-[0_14px_40px_rgba(0,0,0,0.11)]"
+                      : "border-black/[0.06] bg-white shadow-[0_12px_36px_rgba(0,0,0,0.08)]"
                   }`}
                 >
                   {isHolding ? (
-                    <Heart className="h-10 w-10 scale-105 fill-[#1D1D1F] text-[#1D1D1F] transition-transform duration-200 dark:fill-white dark:text-white" />
+                    <Heart
+                      className={`h-10 w-10 scale-105 transition-transform duration-200 ${
+                        isDark
+                          ? "fill-white text-white"
+                          : "fill-[#1D1D1F] text-[#1D1D1F]"
+                      }`}
+                    />
                   ) : (
-                    <Gift className="h-10 w-10 text-[#1D1D1F] stroke-[1.5] dark:text-white/90" />
+                    <Gift
+                      className={`h-10 w-10 stroke-[1.5] ${
+                        isDark ? "text-white/95" : "text-[#1D1D1F]"
+                      }`}
+                    />
                   )}
                 </span>
               </button>
             </div>
 
-            <p className="text-[15px] font-medium tracking-wide text-[#6E6E73] dark:text-white/55">
+            <p
+              className={`text-[15px] font-medium tracking-wide ${
+                isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
+              }`}
+            >
               Mantén pulsado
             </p>
           </div>
@@ -391,21 +440,43 @@ export function AbrirRegaloPage() {
              VISTA 2: Boarding Pass estilo Apple Wallet (Rumanía · MAD ✈ OTP)
              ================================================================ */
           <div className="animate-gift-reveal flex w-full flex-col items-center gap-7">
-            <h1 className="text-center text-[30px] leading-tight font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+            <h1
+              className={`text-center text-[30px] leading-tight font-bold tracking-tight ${
+                isDark ? "text-white" : "text-[#1D1D1F]"
+              }`}
+            >
               ¡Nos vamos a Rumanía!
             </h1>
 
             {/* Tarjeta Apple Wallet (blanca en Claro / #1C1C1E en Oscuro) */}
-            <article className="w-full overflow-hidden rounded-[24px] border border-black/[0.06] bg-white shadow-[0_12px_40px_rgba(0,0,0,0.08)] dark:border-white/10 dark:bg-[#1C1C1E] dark:shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
+            <article
+              className={`w-full overflow-hidden rounded-[24px] border ${
+                isDark
+                  ? "border-white/10 bg-[#1C1C1E] shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+                  : "border-black/[0.06] bg-white shadow-[0_16px_48px_rgba(0,0,0,0.08)]"
+              }`}
+            >
               {/* Cabecera limpia */}
-              <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-3.5 dark:border-white/[0.08]">
-                <div className="flex items-center gap-2 text-[#1D1D1F]/80 dark:text-white/80">
+              <div
+                className={`flex items-center justify-between border-b px-5 py-3.5 ${
+                  isDark ? "border-white/[0.08]" : "border-black/[0.06]"
+                }`}
+              >
+                <div
+                  className={`flex items-center gap-2 ${
+                    isDark ? "text-white/85" : "text-[#1D1D1F]/80"
+                  }`}
+                >
                   <Plane className="h-4 w-4" />
                   <span className="text-[11px] font-semibold tracking-[0.16em] uppercase">
                     Boarding Pass
                   </span>
                 </div>
-                <span className="text-[11px] font-semibold tracking-[0.14em] text-[#6E6E73] uppercase dark:text-white/45">
+                <span
+                  className={`text-[11px] font-semibold tracking-[0.14em] uppercase ${
+                    isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
+                  }`}
+                >
                   Rumanía
                 </span>
               </div>
@@ -414,25 +485,53 @@ export function AbrirRegaloPage() {
               <div className="px-5 pt-6 pb-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="tabular-nums text-[36px] leading-none font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+                    <p
+                      className={`tabular-nums text-[36px] leading-none font-bold tracking-tight ${
+                        isDark ? "text-white" : "text-[#1D1D1F]"
+                      }`}
+                    >
                       MAD
                     </p>
-                    <p className="mt-1.5 text-[13px] text-[#6E6E73] dark:text-white/55">
+                    <p
+                      className={`mt-1.5 text-[13px] ${
+                        isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
+                      }`}
+                    >
                       Madrid
                     </p>
                   </div>
 
                   <div className="flex flex-1 items-center gap-2 px-2">
-                    <span className="h-px flex-1 bg-black/10 dark:bg-white/15" />
-                    <Plane className="h-5 w-5 shrink-0 text-[#1D1D1F]/85 dark:text-white/85" />
-                    <span className="h-px flex-1 bg-black/10 dark:bg-white/15" />
+                    <span
+                      className={`h-px flex-1 ${
+                        isDark ? "bg-white/15" : "bg-black/10"
+                      }`}
+                    />
+                    <Plane
+                      className={`h-5 w-5 shrink-0 ${
+                        isDark ? "text-white/85" : "text-[#1D1D1F]/85"
+                      }`}
+                    />
+                    <span
+                      className={`h-px flex-1 ${
+                        isDark ? "bg-white/15" : "bg-black/10"
+                      }`}
+                    />
                   </div>
 
                   <div className="text-right">
-                    <p className="tabular-nums text-[36px] leading-none font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+                    <p
+                      className={`tabular-nums text-[36px] leading-none font-bold tracking-tight ${
+                        isDark ? "text-white" : "text-[#1D1D1F]"
+                      }`}
+                    >
                       OTP
                     </p>
-                    <p className="mt-1.5 text-[13px] text-[#6E6E73] dark:text-white/55">
+                    <p
+                      className={`mt-1.5 text-[13px] ${
+                        isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
+                      }`}
+                    >
                       Bucarest
                     </p>
                   </div>
@@ -440,32 +539,62 @@ export function AbrirRegaloPage() {
               </div>
 
               {/* Separador perforado sutil */}
-              <div className="mx-5 border-t border-dashed border-black/10 dark:border-white/12" />
+              <div
+                className={`mx-5 border-t border-dashed ${
+                  isDark ? "border-white/12" : "border-black/10"
+                }`}
+              />
 
               {/* Fechas y pasajeros */}
               <div className="grid grid-cols-2 gap-4 px-5 py-5">
                 <div>
-                  <p className="text-[10px] font-semibold tracking-[0.14em] text-[#6E6E73] uppercase dark:text-white/45">
+                  <p
+                    className={`text-[10px] font-semibold tracking-[0.14em] uppercase ${
+                      isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
+                    }`}
+                  >
                     Fechas
                   </p>
-                  <p className="tabular-nums mt-1 text-[16px] font-semibold text-[#1D1D1F] dark:text-white">
+                  <p
+                    className={`tabular-nums mt-1 text-[16px] font-semibold ${
+                      isDark ? "text-white" : "text-[#1D1D1F]"
+                    }`}
+                  >
                     1 – 6 ene 2027
                   </p>
                 </div>
 
                 <div className="text-right">
-                  <p className="text-[10px] font-semibold tracking-[0.14em] text-[#6E6E73] uppercase dark:text-white/45">
+                  <p
+                    className={`text-[10px] font-semibold tracking-[0.14em] uppercase ${
+                      isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
+                    }`}
+                  >
                     Pasajeros
                   </p>
-                  <p className="mt-1 text-[16px] font-semibold text-[#1D1D1F] dark:text-white">
+                  <p
+                    className={`mt-1 text-[16px] font-semibold ${
+                      isDark ? "text-white" : "text-[#1D1D1F]"
+                    }`}
+                  >
                     Angel & Lily
                   </p>
                 </div>
               </div>
 
               {/* Única nota discreta al pie */}
-              <div className="border-t border-black/[0.06] bg-black/[0.02] px-5 py-3.5 text-center dark:border-white/[0.08] dark:bg-white/[0.03]">
-                <p className="m-0 text-[12px] leading-relaxed text-[#6E6E73] dark:text-white/55">
+              <div
+                className={`border-t px-5 py-3.5 text-center ${
+                  isDark
+                    ? "border-white/[0.08] bg-white/[0.03]"
+                    : "border-black/[0.06] bg-black/[0.02]"
+                }`}
+              >
+                <p
+                  className={`m-0 text-[12px] leading-relaxed ${
+                    isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
+                  }`}
+                >
                   Billetes de tren a Madrid (28 dic y 7 ene) incluidos en tu Cartera
                 </p>
               </div>
@@ -476,7 +605,11 @@ export function AbrirRegaloPage() {
               type="button"
               disabled={isUpdating}
               onClick={handleSaveToWallet}
-              className="min-h-[54px] w-full rounded-2xl bg-[#1D1D1F] px-5 text-[16px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-55 dark:bg-white dark:text-black"
+              className={`min-h-[54px] w-full rounded-2xl px-5 text-[16px] font-semibold transition active:scale-[0.98] disabled:opacity-55 ${
+                isDark
+                  ? "bg-white text-black"
+                  : "bg-[#1D1D1F] text-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+              }`}
             >
               {isUpdating ? "Guardando…" : "Guardar en Cartera de Viaje"}
             </button>

@@ -694,17 +694,23 @@ export function HoyPage() {
       {settings.gift_unlocked && !settings.gift_claimed && (
         <section
           aria-label="Regalo pendiente"
-          className="relative overflow-hidden rounded-[20px] border border-white/12 bg-[#1C1C1E] p-4 text-white shadow-lg"
+          className="relative overflow-hidden rounded-[20px] border border-black/[0.06] bg-white p-4 text-[#1D1D1F] shadow-[0_10px_30px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-[#1C1C1E] dark:text-white dark:shadow-lg"
+          style={{
+            backgroundImage:
+              theme === "dark"
+                ? "radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.06), transparent 55%)"
+                : "radial-gradient(circle at 92% 10%, rgba(212, 175, 55, 0.14), transparent 58%)",
+          }}
         >
           <div className="flex items-center gap-3.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-white/12 bg-white/[0.08]">
-              <Gift className="h-6 w-6 text-white stroke-[1.7]" />
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-black/[0.05] bg-[#F2F2F7] text-[#1D1D1F] dark:border-white/12 dark:bg-white/[0.08] dark:text-white">
+              <Gift className="h-6 w-6 stroke-[1.7]" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="m-0 text-[16px] leading-snug font-semibold tracking-tight text-white">
+              <h2 className="m-0 text-[16px] leading-snug font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
                 Tienes un regalo esperando
               </h2>
-              <p className="m-0 mt-0.5 text-[13px] text-white/60">
+              <p className="m-0 mt-0.5 text-[13px] text-[#6E6E73] dark:text-[#8E8E93]">
                 Para Lily · De Angel
               </p>
             </div>
@@ -712,8 +718,26 @@ export function HoyPage() {
 
           <button
             type="button"
-            onClick={() => navigate("/abrir-regalo")}
-            className="mt-3.5 min-h-[46px] w-full rounded-[13px] bg-white px-4 text-[15px] font-semibold text-black transition active:scale-[0.985]"
+            onClick={() => {
+              const go = () => navigate("/abrir-regalo");
+              const reducedMotion = window.matchMedia?.(
+                "(prefers-reduced-motion: reduce)"
+              ).matches;
+              const docWithVT = document as Document & {
+                startViewTransition?: (cb: () => void) => unknown;
+              };
+              if (
+                typeof docWithVT.startViewTransition === "function" &&
+                !reducedMotion
+              ) {
+                try {
+                  docWithVT.startViewTransition(go);
+                  return;
+                } catch {}
+              }
+              go();
+            }}
+            className="mt-3.5 min-h-[46px] w-full rounded-[13px] bg-[#1D1D1F] px-4 text-[15px] font-semibold text-white transition active:scale-[0.985] dark:bg-white dark:text-black"
           >
             Abrir regalo
           </button>
