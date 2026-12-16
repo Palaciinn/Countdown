@@ -1,7 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -23,6 +25,13 @@ export function getThemeBaseColor(theme: ThemeMode): string {
   return theme === "dark" ? "#000000" : "#F2F2F7";
 }
 
+function getThemeMeta(): HTMLMetaElement | null {
+  return (
+    (document.getElementById("theme-color-meta") as HTMLMetaElement | null) ??
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  );
+}
+
 function readInitialTheme(): ThemeMode {
   try {
     const saved =
@@ -41,25 +50,23 @@ function readInitialTheme(): ThemeMode {
 
 /**
  * Única fuente de verdad del tema y de `<meta name="theme-color">`.
- * Actualiza in-place el atributo `content` sin eliminar/recrear el nodo DOM
- * para que iOS Safari / PWA sincronice la barra de estado al instante en Claro y Oscuro.
+ * Actualiza síncronamente `data-theme`, `.dark`, `color-scheme`, el fondo
+ * de `html`/`body` y el atributo `content` in-place (sin destruir el nodo DOM).
  */
-function applyThemeToDom(theme: ThemeMode) {
+function applyThemeSync(theme: ThemeMode) {
   const bg = getThemeBaseColor(theme);
   const root = document.documentElement;
 
   root.setAttribute("data-theme", theme);
   root.classList.toggle("dark", theme === "dark");
-  root.style.backgroundColor = bg;
   root.style.colorScheme = theme;
+  root.style.backgroundColor = bg;
 
   if (document.body) {
     document.body.style.backgroundColor = bg;
   }
 
-  const meta =
-    document.getElementById("theme-color-meta") ??
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  const meta = getThemeMeta();
   if (meta) {
     meta.removeAttribute("media");
     meta.setAttribute("content", bg);
@@ -68,22 +75,74 @@ function applyThemeToDom(theme: ThemeMode) {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(readInitialTheme);
+  const raf1Ref = useRef<number | null>(null);
+  const raf2Ref = useRef<number | null>(null);
+
+  const cancelPendingRepaint = useCallback(() => {
+    if (raf1Ref.current !== null) {
+      cancelAnimationFrame(raf1Ref.current);
+      raf1Ref.current = null;
+    }
+    if (raf2Ref.current !== null) {
+      cancelAnimationFrame(raf2Ref.current);
+      raf2Ref.current = null;
+    }
+  }, []);
+
+  /**
+   * Fuerza un repintado ligero en iOS WebKit tras el cambio de tema para que
+   * re-muestree `<meta name="theme-color">` al instante incluso con un Drawer abierto.
+   */
+  const scheduleStatusBarRepaint = useCallback(
+    (nextTheme: ThemeMode) => {
+      cancelPendingRepaint();
+      const targetBg = getThemeBaseColor(nextTheme);
+      const nudgeBg = nextTheme === "dark" ? "#010101" : "#F2F2F6";
+
+      // Reflow ligero inmediato tras aplicar clases/estilos nuevos
+      void document.documentElement.offsetHeight;
+
+      raf1Ref.current = requestAnimationFrame(() => {
+        raf1Ref.current = null;
+        const meta = getThemeMeta();
+        if (meta) meta.setAttribute("content", nudgeBg);
+
+        raf2Ref.current = requestAnimationFrame(() => {
+          raf2Ref.current = null;
+          const m = getThemeMeta();
+          if (m) m.setAttribute("content", targetBg);
+          void document.documentElement.offsetHeight;
+        });
+      });
+    },
+    [cancelPendingRepaint]
+  );
 
   useEffect(() => {
-    applyThemeToDom(theme);
+    applyThemeSync(theme);
   }, [theme]);
 
-  const setTheme = (next: ThemeMode) => {
-    setThemeState(next);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-      localStorage.setItem(LEGACY_THEME_KEY, next);
-    } catch {}
-  };
+  useEffect(() => {
+    return () => cancelPendingRepaint();
+  }, [cancelPendingRepaint]);
 
-  const toggleTheme = () => {
+  const setTheme = useCallback(
+    (next: ThemeMode) => {
+      // Aplicar síncronamente dentro del gesto táctil del usuario
+      applyThemeSync(next);
+      scheduleStatusBarRepaint(next);
+      setThemeState(next);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+        localStorage.setItem(LEGACY_THEME_KEY, next);
+      } catch {}
+    },
+    [scheduleStatusBarRepaint]
+  );
+
+  const toggleTheme = useCallback(() => {
     setTheme(theme === "dark" ? "light" : "dark");
-  };
+  }, [theme, setTheme]);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
