@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
+import { StickySegmentBar } from "../components/StickySegmentBar";
 import { CompraTab } from "../components/hogar/CompraTab";
 import { TareasTab } from "../components/hogar/TareasTab";
 import { MenuTab } from "../components/hogar/MenuTab";
@@ -75,41 +76,12 @@ export function HogarPage() {
       </header>
 
       {/* Segmented Control sticky */}
-      <div
-        className="sticky z-20 -mx-4 px-4 py-2"
-        style={{
-          top: "var(--safe-top)",
-          background: "var(--hig-chrome)",
-          backdropFilter: "blur(20px) saturate(180%)",
-          WebkitBackdropFilter: "blur(20px) saturate(180%)",
-        }}
-      >
-        <div
-          role="tablist"
-          aria-label="Secciones de Hogar"
-          className="grid grid-cols-4 gap-0.5 rounded-[10px] bg-[var(--hig-fill)] p-[3px]"
-        >
-          {TABS.map(({ id, label }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSearchParams({ tab: id }, { replace: true })}
-                className={`min-h-[36px] rounded-[8px] px-2 text-[13px] font-semibold transition ${
-                  active
-                    ? "bg-[var(--hig-surface)] text-[var(--hig-label)] shadow-sm"
-                    : "text-[var(--hig-label-secondary)]"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <StickySegmentBar
+        options={TABS}
+        value={activeTab}
+        onChange={(id) => setSearchParams({ tab: id }, { replace: true })}
+        ariaLabel="Secciones de Hogar"
+      />
 
       {/* Contenido de la pestaña activa */}
       <div role="tabpanel" aria-label={currentTabConfig.label}>

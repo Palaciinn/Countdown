@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { useTrips } from "../hooks/useTrips";
+import { StickySegmentBar } from "../components/StickySegmentBar";
 import { RecuerdosTab } from "../components/nosotros/RecuerdosTab";
 import { WishlistTab } from "../components/nosotros/WishlistTab";
 import { FechasTab } from "../components/nosotros/FechasTab";
@@ -110,43 +111,12 @@ export function NosotrosPage() {
       </header>
 
       {/* Segmented Control sticky */}
-      <div
-        className="sticky z-20 -mx-4 px-4 py-2"
-        style={{
-          top: "var(--safe-top)",
-          background: "var(--hig-chrome)",
-          backdropFilter: "blur(20px) saturate(180%)",
-          WebkitBackdropFilter: "blur(20px) saturate(180%)",
-        }}
-      >
-        <div
-          role="tablist"
-          aria-label="Secciones de Nosotros"
-          className={`grid gap-0.5 rounded-[10px] bg-[var(--hig-fill)] p-[3px] ${
-            showViajesTab ? "grid-cols-4" : "grid-cols-3"
-          }`}
-        >
-          {tabs.map(({ id, label }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSearchParams({ tab: id }, { replace: true })}
-                className={`min-h-[36px] rounded-[8px] px-1.5 text-[13px] font-semibold transition ${
-                  active
-                    ? "bg-[var(--hig-surface)] text-[var(--hig-label)] shadow-sm"
-                    : "text-[var(--hig-label-secondary)]"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <StickySegmentBar
+        options={tabs}
+        value={activeTab}
+        onChange={(id) => setSearchParams({ tab: id }, { replace: true })}
+        ariaLabel="Secciones de Nosotros"
+      />
 
       {/* Contenido de la pestaña activa */}
       <div role="tabpanel" aria-label={currentTabConfig.label}>

@@ -35,15 +35,12 @@ export function Layout() {
 
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-[var(--hig-bg)]">
-      {/* Franja translúcida superior sobre env(safe-area-inset-top) */}
+      {/* Reserva exacta de env(safe-area-inset-top) para que sticky top-0 encaje a ras sin huecos */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-30"
+        className="shrink-0 bg-[var(--hig-bg)]"
         style={{
           height: "var(--safe-top)",
-          background: "var(--hig-chrome)",
-          backdropFilter: "blur(20px) saturate(180%)",
-          WebkitBackdropFilter: "blur(20px) saturate(180%)",
         }}
       />
 
@@ -53,7 +50,7 @@ export function Layout() {
         className="flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain"
         style={{
           WebkitOverflowScrolling: "touch",
-          paddingTop: "calc(16px + env(safe-area-inset-top, 0px))",
+          paddingTop: "14px",
           paddingBottom: "calc(124px + env(safe-area-inset-bottom, 0px))",
           paddingLeft: "env(safe-area-inset-left, 0px)",
           paddingRight: "env(safe-area-inset-right, 0px)",
