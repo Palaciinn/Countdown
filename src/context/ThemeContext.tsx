@@ -19,52 +19,8 @@ const LEGACY_THEME_KEY = "theme";
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-// Contador de overrides activos (p. ej. SorpresaPage / AbrirRegaloPage)
-// para evitar que el effect inicial de ThemeProvider pise `#000000` al montar.
-let activeStatusBarOverrides = 0;
-
-export function registerStatusBarOverride(): () => void {
-  activeStatusBarOverrides += 1;
-  return () => {
-    activeStatusBarOverrides = Math.max(0, activeStatusBarOverrides - 1);
-  };
-}
-
 export function getThemeBaseColor(theme: ThemeMode): string {
   return theme === "dark" ? "#000000" : "#F2F2F7";
-}
-
-/**
- * Sincroniza de forma agresiva la barra de estado de iOS Safari / PWA:
- * 1. Elimina TODOS los `<meta name="theme-color">` existentes e inserta uno NUEVO
- *    (WebKit suele ignorar mutaciones in-place de `setAttribute("content", ...)`).
- * 2. Aplica `background-color: <color> !important` a `<html>`, `<body>` y `#root`
- *    junto con `color-scheme` para eliminar cualquier franja blanca superior.
- */
-export function applyStatusBarColor(color: string, scheme: ThemeMode) {
-  const root = document.documentElement;
-  root.style.setProperty("background-color", color, "important");
-  root.style.colorScheme = scheme;
-
-  if (document.body) {
-    document.body.style.setProperty("background-color", color, "important");
-  }
-
-  const appRoot = document.getElementById("root");
-  if (appRoot) {
-    appRoot.style.setProperty("background-color", color, "important");
-  }
-
-  // Eliminar todas las etiquetas existentes y crear una nueva para forzar repintado en WebKit
-  document
-    .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
-    .forEach((meta) => meta.remove());
-
-  const freshMeta = document.createElement("meta");
-  freshMeta.name = "theme-color";
-  freshMeta.id = "theme-color-meta";
-  freshMeta.content = color;
-  document.head.appendChild(freshMeta);
 }
 
 function readInitialTheme(): ThemeMode {
@@ -83,14 +39,30 @@ function readInitialTheme(): ThemeMode {
   return "light";
 }
 
+/**
+ * Única fuente de verdad del tema y de `<meta name="theme-color">`.
+ * Actualiza in-place el atributo `content` sin eliminar/recrear el nodo DOM
+ * para que iOS Safari / PWA sincronice la barra de estado al instante en Claro y Oscuro.
+ */
 function applyThemeToDom(theme: ThemeMode) {
+  const bg = getThemeBaseColor(theme);
   const root = document.documentElement;
+
   root.setAttribute("data-theme", theme);
   root.classList.toggle("dark", theme === "dark");
+  root.style.backgroundColor = bg;
+  root.style.colorScheme = theme;
 
-  // Solo aplicar color de barra base si ninguna vista inmersiva mantiene un override activo
-  if (activeStatusBarOverrides === 0) {
-    applyStatusBarColor(getThemeBaseColor(theme), theme);
+  if (document.body) {
+    document.body.style.backgroundColor = bg;
+  }
+
+  const meta =
+    document.getElementById("theme-color-meta") ??
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta) {
+    meta.removeAttribute("media");
+    meta.setAttribute("content", bg);
   }
 }
 

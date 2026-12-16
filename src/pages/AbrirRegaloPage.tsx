@@ -8,8 +8,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import { Gift, Heart, Plane, X } from "lucide-react";
 import { toast } from "sonner";
+import { useTheme } from "../context/ThemeContext";
 import { useAppSettings } from "../hooks/useAppSettings";
-import { useStatusBarColor } from "../hooks/useStatusBarColor";
 
 const HOLD_DURATION_MS = 2000;
 const RING_RADIUS = 74;
@@ -19,17 +19,18 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const AMBIENT_PARTICLES = Array.from({ length: 20 }, (_, i) => ({
   id: i,
   leftPct: ((i * 39 + 6) % 92) + 4,
-  size: 2 + (i % 3) * 1,
+  size: 2.5 + (i % 3) * 1.1,
   durSec: 14 + (i % 6) * 2.2,
   delaySec: -((i * 2.3) % 18),
   driftPx: (i % 2 === 0 ? 1 : -1) * (8 + (i % 4) * 5),
-  opacity: 0.12 + (i % 4) * 0.055,
+  opacity: 0.16 + (i % 4) * 0.06,
+  warm: i % 3 === 0,
 }));
 
 /**
- * Destellos plateados/blancos ligeros en <canvas> al completar la revelación.
+ * Destellos ligeros en <canvas> adaptados a Claro (plateado/cálido) y Oscuro (blanco/dorado).
  */
-function RevealSparkles({ active }: { active: boolean }) {
+function RevealSparkles({ active, isDark }: { active: boolean; isDark: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -46,12 +47,19 @@ function RevealSparkles({ active }: { active: boolean }) {
 
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const colors = [
-      "rgba(255, 255, 255, 0.95)",
-      "rgba(229, 231, 235, 0.85)",
-      "rgba(245, 208, 97, 0.85)",
-      "rgba(255, 255, 255, 0.65)",
-    ];
+    const colors = isDark
+      ? [
+          "rgba(255, 255, 255, 0.95)",
+          "rgba(229, 231, 235, 0.85)",
+          "rgba(245, 208, 97, 0.85)",
+          "rgba(255, 255, 255, 0.65)",
+        ]
+      : [
+          "rgba(29, 29, 31, 0.72)",
+          "rgba(142, 142, 147, 0.78)",
+          "rgba(202, 158, 60, 0.82)",
+          "rgba(110, 110, 115, 0.65)",
+        ];
 
     const sparks = Array.from({ length: 56 }, (_, idx) => {
       const angle = (Math.PI * 2 * idx) / 56 + (Math.random() - 0.5) * 0.35;
@@ -94,7 +102,7 @@ function RevealSparkles({ active }: { active: boolean }) {
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [active]);
+  }, [active, isDark]);
 
   if (!active) return null;
 
@@ -109,11 +117,15 @@ function RevealSparkles({ active }: { active: boolean }) {
 
 /**
  * Unboxing interactivo dentro de la PWA (`#/abrir-regalo`).
- * Fondo `#000000` puro sin Tab Bar, estética Apple Watch / AirDrop → Apple Wallet.
+ * Se adapta nativamente al tema Claro (`#F2F2F7`, estética Apple Card / AirPods)
+ * y al tema Oscuro (`#000000`, estética Apple Watch / AirDrop) sin romper `theme-color`.
  */
 export function AbrirRegaloPage() {
   const navigate = useNavigate();
+  const { theme } = useTheme();
   const { updateSettings, isUpdating } = useAppSettings();
+
+  const isDark = theme === "dark";
 
   const [revealed, setRevealed] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
@@ -124,9 +136,6 @@ export function AbrirRegaloPage() {
   const progressRef = useRef<number>(0);
   const holdingRef = useRef<boolean>(false);
   const vibStepRef = useRef<number>(0);
-
-  // Sincronizar barra de estado iOS a negro puro mientras el unboxing está montado
-  useStatusBarColor("#000000", "dark");
 
   const stopAnim = useCallback(() => {
     if (rafRef.current !== null) {
@@ -226,10 +235,13 @@ export function AbrirRegaloPage() {
 
   return (
     <div
-      className="fixed inset-0 z-[950] h-[100dvh] w-screen flex flex-col overflow-hidden bg-black text-white"
+      className="fixed inset-0 z-[950] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#F2F2F7] text-[#1D1D1F] dark:bg-black dark:text-white"
       style={{
         paddingTop: "calc(16px + env(safe-area-inset-top, 0px))",
         paddingBottom: "calc(28px + env(safe-area-inset-bottom, 0px))",
+        backgroundImage: isDark
+          ? "none"
+          : "radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.85) 0%, rgba(242, 242, 247, 0) 64%)",
       }}
     >
       {/* Partículas ambientales sutiles en movimiento continuo (GPU translate3d) */}
@@ -251,14 +263,20 @@ export function AbrirRegaloPage() {
             <span
               key={p.id}
               style={style}
-              className="gift-particle bg-white shadow-[0_0_8px_rgba(255,255,255,0.5)]"
+              className={`gift-particle ${
+                isDark
+                  ? "bg-white shadow-[0_0_8px_rgba(255,255,255,0.5)]"
+                  : p.warm
+                  ? "bg-[#C7A15B]"
+                  : "bg-[#8E8E93]"
+              }`}
             />
           );
         })}
       </div>
 
       {/* Destellos al revelar */}
-      <RevealSparkles active={revealed} />
+      <RevealSparkles active={revealed} isDark={isDark} />
 
       {/* Botón cerrar discreto en esquina superior derecha */}
       <div className="relative z-20 flex justify-end px-4">
@@ -266,7 +284,7 @@ export function AbrirRegaloPage() {
           type="button"
           onClick={() => navigate("/", { replace: true })}
           aria-label="Cerrar"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/[0.08] text-white/65 transition active:scale-95 active:text-white"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-black/[0.06] text-[#6E6E73] transition active:scale-95 active:text-[#1D1D1F] dark:bg-white/[0.08] dark:text-white/65 dark:active:text-white"
         >
           <X className="h-5 w-5" />
         </button>
@@ -274,11 +292,11 @@ export function AbrirRegaloPage() {
 
       <div className="relative z-10 mx-auto flex w-full max-w-[400px] flex-1 flex-col items-center justify-center px-6">
         {/* ================================================================
-            VISTA 1: Mantener pulsado (estética Apple Watch / AirDrop)
+            VISTA 1: Mantener pulsado (Claro Apple Card / Oscuro Apple Watch)
             ================================================================ */}
         {!revealed ? (
           <div className="flex flex-col items-center gap-12 text-center">
-            <h1 className="text-[28px] font-semibold tracking-tight text-white/95">
+            <h1 className="text-[28px] font-semibold tracking-tight text-[#1D1D1F] dark:text-white/95">
               Para Lily
             </h1>
 
@@ -289,8 +307,9 @@ export function AbrirRegaloPage() {
                 aria-hidden="true"
                 className="gift-halo-breathe pointer-events-none absolute h-64 w-64 rounded-full blur-3xl"
                 style={{
-                  background:
-                    "radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 45%, transparent 72%)",
+                  background: isDark
+                    ? "radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 45%, transparent 72%)"
+                    : "radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(212,175,55,0.12) 48%, transparent 74%)",
                 }}
               />
 
@@ -322,7 +341,7 @@ export function AbrirRegaloPage() {
                     cy="84"
                     r={RING_RADIUS}
                     fill="none"
-                    stroke="rgba(255,255,255,0.14)"
+                    stroke={isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.08)"}
                     strokeWidth="3.5"
                   />
                   <circle
@@ -330,32 +349,40 @@ export function AbrirRegaloPage() {
                     cy="84"
                     r={RING_RADIUS}
                     fill="none"
-                    stroke="#FFFFFF"
+                    stroke={isDark ? "#FFFFFF" : "#1D1D1F"}
                     strokeWidth="4"
                     strokeLinecap="round"
                     strokeDasharray={RING_CIRCUMFERENCE}
                     strokeDashoffset={ringOffset}
                     style={{
-                      filter: "drop-shadow(0 0 8px rgba(255,255,255,0.55))",
+                      filter: isDark
+                        ? "drop-shadow(0 0 8px rgba(255,255,255,0.55))"
+                        : "drop-shadow(0 2px 6px rgba(0,0,0,0.16))",
                     }}
                   />
                 </svg>
 
                 <span
-                  className={`flex h-[128px] w-[128px] items-center justify-center rounded-full transition-colors duration-200 ${
-                    isHolding ? "bg-white/[0.14]" : "bg-white/[0.06]"
+                  className={`flex h-[128px] w-[128px] items-center justify-center rounded-full border transition-colors duration-200 ${
+                    isDark
+                      ? isHolding
+                        ? "border-white/15 bg-white/[0.14]"
+                        : "border-white/10 bg-white/[0.06]"
+                      : isHolding
+                      ? "border-black/10 bg-white shadow-md"
+                      : "border-black/5 bg-white shadow-sm"
                   }`}
                 >
                   {isHolding ? (
-                    <Heart className="h-10 w-10 fill-white text-white transition-transform duration-200 scale-105" />
+                    <Heart className="h-10 w-10 scale-105 fill-[#1D1D1F] text-[#1D1D1F] transition-transform duration-200 dark:fill-white dark:text-white" />
                   ) : (
-                    <Gift className="h-10 w-10 text-white/90 stroke-[1.5]" />
+                    <Gift className="h-10 w-10 text-[#1D1D1F] stroke-[1.5] dark:text-white/90" />
                   )}
                 </span>
               </button>
             </div>
 
-            <p className="text-[15px] font-medium tracking-wide text-white/55">
+            <p className="text-[15px] font-medium tracking-wide text-[#6E6E73] dark:text-white/55">
               Mantén pulsado
             </p>
           </div>
@@ -364,21 +391,21 @@ export function AbrirRegaloPage() {
              VISTA 2: Boarding Pass estilo Apple Wallet (Rumanía · MAD ✈ OTP)
              ================================================================ */
           <div className="animate-gift-reveal flex w-full flex-col items-center gap-7">
-            <h1 className="text-center text-[30px] leading-tight font-bold tracking-tight text-white">
+            <h1 className="text-center text-[30px] leading-tight font-bold tracking-tight text-[#1D1D1F] dark:text-white">
               ¡Nos vamos a Rumanía!
             </h1>
 
-            {/* Tarjeta Apple Wallet minimalista */}
-            <article className="w-full overflow-hidden rounded-[24px] border border-white/10 bg-[#1C1C1E] shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
+            {/* Tarjeta Apple Wallet (blanca en Claro / #1C1C1E en Oscuro) */}
+            <article className="w-full overflow-hidden rounded-[24px] border border-black/[0.06] bg-white shadow-[0_12px_40px_rgba(0,0,0,0.08)] dark:border-white/10 dark:bg-[#1C1C1E] dark:shadow-[0_24px_80px_rgba(0,0,0,0.85)]">
               {/* Cabecera limpia */}
-              <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
-                <div className="flex items-center gap-2 text-white/80">
+              <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-3.5 dark:border-white/[0.08]">
+                <div className="flex items-center gap-2 text-[#1D1D1F]/80 dark:text-white/80">
                   <Plane className="h-4 w-4" />
                   <span className="text-[11px] font-semibold tracking-[0.16em] uppercase">
                     Boarding Pass
                   </span>
                 </div>
-                <span className="text-[11px] font-semibold tracking-[0.14em] text-white/45 uppercase">
+                <span className="text-[11px] font-semibold tracking-[0.14em] text-[#6E6E73] uppercase dark:text-white/45">
                   Rumanía
                 </span>
               </div>
@@ -387,54 +414,58 @@ export function AbrirRegaloPage() {
               <div className="px-5 pt-6 pb-5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="tabular-nums text-[36px] leading-none font-bold tracking-tight text-white">
+                    <p className="tabular-nums text-[36px] leading-none font-bold tracking-tight text-[#1D1D1F] dark:text-white">
                       MAD
                     </p>
-                    <p className="mt-1.5 text-[13px] text-white/55">Madrid</p>
+                    <p className="mt-1.5 text-[13px] text-[#6E6E73] dark:text-white/55">
+                      Madrid
+                    </p>
                   </div>
 
                   <div className="flex flex-1 items-center gap-2 px-2">
-                    <span className="h-px flex-1 bg-white/15" />
-                    <Plane className="h-5 w-5 shrink-0 text-white/85" />
-                    <span className="h-px flex-1 bg-white/15" />
+                    <span className="h-px flex-1 bg-black/10 dark:bg-white/15" />
+                    <Plane className="h-5 w-5 shrink-0 text-[#1D1D1F]/85 dark:text-white/85" />
+                    <span className="h-px flex-1 bg-black/10 dark:bg-white/15" />
                   </div>
 
                   <div className="text-right">
-                    <p className="tabular-nums text-[36px] leading-none font-bold tracking-tight text-white">
+                    <p className="tabular-nums text-[36px] leading-none font-bold tracking-tight text-[#1D1D1F] dark:text-white">
                       OTP
                     </p>
-                    <p className="mt-1.5 text-[13px] text-white/55">Bucarest</p>
+                    <p className="mt-1.5 text-[13px] text-[#6E6E73] dark:text-white/55">
+                      Bucarest
+                    </p>
                   </div>
                 </div>
               </div>
 
               {/* Separador perforado sutil */}
-              <div className="mx-5 border-t border-dashed border-white/12" />
+              <div className="mx-5 border-t border-dashed border-black/10 dark:border-white/12" />
 
               {/* Fechas y pasajeros */}
               <div className="grid grid-cols-2 gap-4 px-5 py-5">
                 <div>
-                  <p className="text-[10px] font-semibold tracking-[0.14em] text-white/45 uppercase">
+                  <p className="text-[10px] font-semibold tracking-[0.14em] text-[#6E6E73] uppercase dark:text-white/45">
                     Fechas
                   </p>
-                  <p className="tabular-nums mt-1 text-[16px] font-semibold text-white">
+                  <p className="tabular-nums mt-1 text-[16px] font-semibold text-[#1D1D1F] dark:text-white">
                     1 – 6 ene 2027
                   </p>
                 </div>
 
                 <div className="text-right">
-                  <p className="text-[10px] font-semibold tracking-[0.14em] text-white/45 uppercase">
+                  <p className="text-[10px] font-semibold tracking-[0.14em] text-[#6E6E73] uppercase dark:text-white/45">
                     Pasajeros
                   </p>
-                  <p className="mt-1 text-[16px] font-semibold text-white">
+                  <p className="mt-1 text-[16px] font-semibold text-[#1D1D1F] dark:text-white">
                     Angel & Lily
                   </p>
                 </div>
               </div>
 
               {/* Única nota discreta al pie */}
-              <div className="border-t border-white/[0.08] bg-white/[0.03] px-5 py-3.5 text-center">
-                <p className="m-0 text-[12px] leading-relaxed text-white/55">
+              <div className="border-t border-black/[0.06] bg-black/[0.02] px-5 py-3.5 text-center dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <p className="m-0 text-[12px] leading-relaxed text-[#6E6E73] dark:text-white/55">
                   Billetes de tren a Madrid (28 dic y 7 ene) incluidos en tu Cartera
                 </p>
               </div>
@@ -445,7 +476,7 @@ export function AbrirRegaloPage() {
               type="button"
               disabled={isUpdating}
               onClick={handleSaveToWallet}
-              className="min-h-[54px] w-full rounded-2xl bg-white px-5 text-[16px] font-semibold text-black transition active:scale-[0.98] disabled:opacity-55"
+              className="min-h-[54px] w-full rounded-2xl bg-[#1D1D1F] px-5 text-[16px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-55 dark:bg-white dark:text-black"
             >
               {isUpdating ? "Guardando…" : "Guardar en Cartera de Viaje"}
             </button>

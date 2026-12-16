@@ -16,18 +16,13 @@
           var saved = localStorage.getItem("countdown-theme") || localStorage.getItem("theme");
           var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
           var theme = saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light";
+          var bg = theme === "dark" ? "#000000" : "#F2F2F7";
           document.documentElement.setAttribute("data-theme", theme);
           if (theme === "dark") document.documentElement.classList.add("dark");
-          var isDarkRoute = /^#\/(sorpresa|abrir-regalo)\b/i.test(location.hash || "");
-          var bg = isDarkRoute || theme === "dark" ? "#000000" : "#F2F2F7";
-          var scheme = isDarkRoute ? "dark" : theme;
-          document.documentElement.style.setProperty("background-color", bg, "important");
-          document.documentElement.style.colorScheme = scheme;
+          document.documentElement.style.backgroundColor = bg;
+          document.documentElement.style.colorScheme = theme;
           var meta = document.getElementById("theme-color-meta");
-          if (meta) {
-            meta.removeAttribute("media");
-            meta.setAttribute("content", bg);
-          }
+          if (meta) meta.setAttribute("content", bg);
         } catch (e) {}
       })();
     </script>

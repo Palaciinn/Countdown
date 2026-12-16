@@ -16,8 +16,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useTheme, getThemeBaseColor } from "../context/ThemeContext";
-import { useStatusBarColor } from "../hooks/useStatusBarColor";
 import {
   isImageDocumentUrl,
   useTripPasses,
@@ -26,8 +24,6 @@ import {
 
 export function ViajePage() {
   const navigate = useNavigate();
-  const { theme } = useTheme();
-  useStatusBarColor(getThemeBaseColor(theme), theme);
 
   const { passes, isLoading } = useTripPasses();
   const [lightboxImgUrl, setLightboxImgUrl] = useState<string | null>(null);
