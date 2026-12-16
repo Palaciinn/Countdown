@@ -44,19 +44,19 @@ export function Layout() {
         }}
       />
 
-      {/* Único contenedor scrolleable */}
+      {/* Único contenedor scrolleable: sin paddingTop para que sticky top-0 toque el borde exacto */}
       <main
         ref={mainRef}
         className="flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain"
         style={{
           WebkitOverflowScrolling: "touch",
-          paddingTop: "14px",
+          paddingTop: 0,
           paddingBottom: "calc(124px + env(safe-area-inset-bottom, 0px))",
           paddingLeft: "env(safe-area-inset-left, 0px)",
           paddingRight: "env(safe-area-inset-right, 0px)",
         }}
       >
-        <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5 px-4">
+        <div className="mx-auto flex w-full max-w-[680px] flex-col gap-5 px-4 pt-3.5">
           <Outlet />
         </div>
       </main>

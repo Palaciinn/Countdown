@@ -24,7 +24,7 @@ export function StickySegmentBar<T extends string>({
 }: StickySegmentBarProps<T>) {
   return (
     <div
-      className="sticky top-0 z-30 -mx-4 border-b border-black/[0.06] bg-[#F2F2F7]/85 px-4 pt-2 pb-3 backdrop-blur-xl dark:border-white/[0.08] dark:bg-black/85"
+      className="sticky top-0 z-30 -mx-4 border-b border-black/[0.06] bg-[#F2F2F7]/92 px-4 pt-2.5 pb-2.5 backdrop-blur-xl dark:border-white/[0.08] dark:bg-black/92"
       style={{
         WebkitBackdropFilter: "blur(24px) saturate(180%)",
       }}
