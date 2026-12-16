@@ -1,5 +1,5 @@
 // ==========================================================================
-// Home OS — Diccionario curado "La Palabra del Día" (Español, 5 letras)
+// Acasă OS — Diccionario curado "La Palabra del Día" (Español, 5 letras)
 // Todas las soluciones son palabras reales y cotidianas de 5 letras (A-Z + Ñ).
 // ==========================================================================
 

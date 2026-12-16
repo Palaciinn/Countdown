@@ -119,7 +119,7 @@ export function LoginPage() {
         <header className="flex flex-col items-center gap-2 text-center">
           <img
             src={assetUrl("icons/icon-192.png")}
-            alt="Home OS"
+            alt="Acasă OS"
             className="mb-1 h-[76px] w-[76px] rounded-[18px] border border-[var(--hig-border)] object-cover shadow-lg"
           />
           <h1 className="text-[28px] font-bold tracking-tight text-[var(--hig-label)]">
@@ -127,7 +127,7 @@ export function LoginPage() {
           </h1>
           <p className="text-[15px] text-[var(--hig-label-secondary)]">
             {isRegister
-              ? "Configura tu palabra clave para Home OS"
+              ? "Configura tu palabra clave para Acasă OS"
               : "¿Quién sos ud. 💙/💗?"}
           </p>
         </header>

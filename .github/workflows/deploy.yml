@@ -1,4 +1,4 @@
-name: Deploy Home OS v2.0 to GitHub Pages
+name: Deploy Acasă OS v2.0 to GitHub Pages
 
 on:
   push:

@@ -19,8 +19,8 @@ export default defineConfig(({ command }) => ({
       registerType: "autoUpdate",
       includeAssets: ["icons/icon-192.png", "icons/icon-512.png"],
       manifest: {
-        name: "Home OS — Angel & Lily",
-        short_name: "Home OS",
+        name: "Acasă OS",
+        short_name: "Acasă OS",
         description: "Nuestro hogar y vida en pareja",
         start_url: "./",
         scope: "./",

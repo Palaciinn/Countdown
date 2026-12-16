@@ -1,4 +1,4 @@
-export const APP_VERSION = "Home OS v2.0";
+export const APP_VERSION = "Acasă OS v2.0";
 
 export const FORMSPREE_URL = "https://formspree.io/f/myzpjrkv";
 

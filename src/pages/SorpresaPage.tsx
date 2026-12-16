@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { Check, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "../context/ThemeContext";
@@ -116,7 +115,7 @@ export function SorpresaPage() {
                   isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
                 }`}
               >
-                Toca abajo para activar tu sorpresa en Home OS.
+                Toca abajo para activar tu sorpresa en Acasă OS.
               </p>
             </div>
 
@@ -130,7 +129,7 @@ export function SorpresaPage() {
                   : "bg-[#1D1D1F] text-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
               }`}
             >
-              {isUpdating ? "Desbloqueando…" : "Desbloquear regalo en Home OS"}
+              {isUpdating ? "Desbloqueando…" : "Desbloquear regalo en Acasă OS"}
             </button>
           </div>
         ) : (
@@ -163,20 +162,9 @@ export function SorpresaPage() {
                   isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
                 }`}
               >
-                Abre Home OS en tu pantalla de inicio para descubrirlo.
+                Abre Acasă OS en tu pantalla de inicio para descubrirlo.
               </p>
             </div>
-
-            <Link
-              to="/"
-              className={`mt-4 inline-flex min-h-[44px] items-center justify-center px-4 text-[14px] font-medium transition ${
-                isDark
-                  ? "text-[#8E8E93] active:text-white"
-                  : "text-[#6E6E73] active:text-[#1D1D1F]"
-              }`}
-            >
-              ¿Ya estás en Home OS? Ir a Hoy
-            </Link>
           </div>
         )}
       </div>

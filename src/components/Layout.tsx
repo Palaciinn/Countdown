@@ -6,7 +6,7 @@ import { useRealtimeSync } from "../hooks/useRealtimeSync";
 import { useAppSettings } from "../hooks/useAppSettings";
 
 /**
- * App Shell persistente de Home OS v2.0.
+ * App Shell persistente de Acasă OS v2.0.
  * - Ocupa el 100% del viewport físico (`fixed inset-0`).
  * - Solo `<main>` hace scroll interno.
  * - La Tab Bar y su cortina inferior viven FUERA de `<Outlet />`, por lo que
