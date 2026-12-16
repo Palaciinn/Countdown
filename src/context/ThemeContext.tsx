@@ -19,40 +19,52 @@ const LEGACY_THEME_KEY = "theme";
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+// Contador de overrides activos (p. ej. SorpresaPage / AbrirRegaloPage)
+// para evitar que el effect inicial de ThemeProvider pise `#000000` al montar.
+let activeStatusBarOverrides = 0;
+
+export function registerStatusBarOverride(): () => void {
+  activeStatusBarOverrides += 1;
+  return () => {
+    activeStatusBarOverrides = Math.max(0, activeStatusBarOverrides - 1);
+  };
+}
+
 export function getThemeBaseColor(theme: ThemeMode): string {
   return theme === "dark" ? "#000000" : "#F2F2F7";
 }
 
 /**
- * Sincroniza de forma unificada la única etiqueta `<meta name="theme-color">`,
- * `backgroundColor` en `<html>` y `<body>`, y `colorScheme` en `<html>`
- * para que iOS Safari / PWA funda la barra de estado con el fondo sin franjas blancas.
+ * Sincroniza de forma agresiva la barra de estado de iOS Safari / PWA:
+ * 1. Elimina TODOS los `<meta name="theme-color">` existentes e inserta uno NUEVO
+ *    (WebKit suele ignorar mutaciones in-place de `setAttribute("content", ...)`).
+ * 2. Aplica `background-color: <color> !important` a `<html>`, `<body>` y `#root`
+ *    junto con `color-scheme` para eliminar cualquier franja blanca superior.
  */
 export function applyStatusBarColor(color: string, scheme: ThemeMode) {
   const root = document.documentElement;
-  root.style.backgroundColor = color;
+  root.style.setProperty("background-color", color, "important");
   root.style.colorScheme = scheme;
+
   if (document.body) {
-    document.body.style.backgroundColor = color;
+    document.body.style.setProperty("background-color", color, "important");
   }
 
-  const metas = Array.from(
-    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
-  );
-  if (metas.length === 0) {
-    const meta = document.createElement("meta");
-    meta.name = "theme-color";
-    meta.id = "theme-color-meta";
-    meta.content = color;
-    document.head.appendChild(meta);
-    return;
+  const appRoot = document.getElementById("root");
+  if (appRoot) {
+    appRoot.style.setProperty("background-color", color, "important");
   }
 
-  // Mantiene una única etiqueta sin atributo `media`
-  const [primary, ...duplicates] = metas;
-  duplicates.forEach((d) => d.remove());
-  primary.removeAttribute("media");
-  primary.setAttribute("content", color);
+  // Eliminar todas las etiquetas existentes y crear una nueva para forzar repintado en WebKit
+  document
+    .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+    .forEach((meta) => meta.remove());
+
+  const freshMeta = document.createElement("meta");
+  freshMeta.name = "theme-color";
+  freshMeta.id = "theme-color-meta";
+  freshMeta.content = color;
+  document.head.appendChild(freshMeta);
 }
 
 function readInitialTheme(): ThemeMode {
@@ -75,7 +87,11 @@ function applyThemeToDom(theme: ThemeMode) {
   const root = document.documentElement;
   root.setAttribute("data-theme", theme);
   root.classList.toggle("dark", theme === "dark");
-  applyStatusBarColor(getThemeBaseColor(theme), theme);
+
+  // Solo aplicar color de barra base si ninguna vista inmersiva mantiene un override activo
+  if (activeStatusBarOverrides === 0) {
+    applyStatusBarColor(getThemeBaseColor(theme), theme);
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

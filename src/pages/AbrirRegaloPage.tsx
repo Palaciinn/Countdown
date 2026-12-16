@@ -226,7 +226,7 @@ export function AbrirRegaloPage() {
 
   return (
     <div
-      className="fixed inset-0 z-[950] flex flex-col overflow-hidden bg-black text-white"
+      className="fixed inset-0 z-[950] h-[100dvh] w-screen flex flex-col overflow-hidden bg-black text-white"
       style={{
         paddingTop: "calc(16px + env(safe-area-inset-top, 0px))",
         paddingBottom: "calc(28px + env(safe-area-inset-bottom, 0px))",

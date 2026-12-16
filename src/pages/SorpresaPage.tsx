@@ -33,7 +33,7 @@ export function SorpresaPage() {
 
   return (
     <div
-      className="fixed inset-0 flex flex-col items-center justify-center overflow-hidden bg-black px-6 text-white"
+      className="fixed inset-0 h-[100dvh] w-screen flex flex-col items-center justify-center overflow-hidden bg-black px-6 text-white"
       style={{
         paddingTop: "calc(24px + env(safe-area-inset-top, 0px))",
         paddingBottom: "calc(28px + env(safe-area-inset-bottom, 0px))",

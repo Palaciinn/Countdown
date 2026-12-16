@@ -117,7 +117,10 @@ export function useAppSettings() {
     queryKey: ["app_settings"],
     queryFn: fetchAppSettings,
     initialData: readCachedAppSettings,
-    staleTime: 30_000,
+    initialDataUpdatedAt: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 
   const mutation = useMutation({
