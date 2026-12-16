@@ -1266,7 +1266,11 @@ export function HoyPage() {
           <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-[var(--hig-fill)] p-[3px]">
             <button
               type="button"
-              onClick={() => setTheme("light")}
+              onClick={() => {
+                if (theme === "light") return;
+                setTheme("light");
+                toast("Modo claro", { duration: 1200 });
+              }}
               className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-semibold transition ${
                 theme === "light"
                   ? "bg-[var(--hig-surface)] text-[var(--hig-label)] shadow-xs"
@@ -1278,7 +1282,11 @@ export function HoyPage() {
             </button>
             <button
               type="button"
-              onClick={() => setTheme("dark")}
+              onClick={() => {
+                if (theme === "dark") return;
+                setTheme("dark");
+                toast("Modo oscuro", { duration: 1200 });
+              }}
               className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[8px] text-[13px] font-semibold transition ${
                 theme === "dark"
                   ? "bg-[var(--hig-surface)] text-[var(--hig-label)] shadow-xs"

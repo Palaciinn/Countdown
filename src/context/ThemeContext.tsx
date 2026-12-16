@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 
 export type ThemeMode = "light" | "dark";
 
@@ -51,7 +52,7 @@ function readInitialTheme(): ThemeMode {
 /**
  * Única fuente de verdad del tema y de `<meta name="theme-color">`.
  * Actualiza síncronamente `data-theme`, `.dark`, `color-scheme`, el fondo
- * de `html`/`body` y el atributo `content` in-place (sin destruir el nodo DOM).
+ * de `html`/`body`/`#root` y el atributo `content` in-place (sin destruir el nodo DOM).
  */
 function applyThemeSync(theme: ThemeMode) {
   const bg = getThemeBaseColor(theme);
@@ -66,6 +67,11 @@ function applyThemeSync(theme: ThemeMode) {
     document.body.style.backgroundColor = bg;
   }
 
+  const appRoot = document.getElementById("root");
+  if (appRoot) {
+    appRoot.style.backgroundColor = bg;
+  }
+
   const meta = getThemeMeta();
   if (meta) {
     meta.removeAttribute("media");
@@ -73,72 +79,85 @@ function applyThemeSync(theme: ThemeMode) {
   }
 }
 
+/**
+ * Inserta durante 2 frames una micro-capa fija de 1px en `top: 0` (encima de cualquier Drawer)
+ * para obligar al compositor de iOS WebKit a re-muestrear el color superior y repintar la status bar.
+ */
+function pulseTopCompositorLayer(bg: string): () => void {
+  if (typeof document === "undefined" || !document.body) return () => {};
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText =
+    `position:fixed;top:0;left:0;right:0;height:1px;z-index:2147483647;` +
+    `pointer-events:none;background-color:${bg};transform:translateZ(0);`;
+  document.body.appendChild(probe);
+
+  let raf1 = 0;
+  let raf2 = 0;
+  raf1 = requestAnimationFrame(() => {
+    probe.style.opacity = "0.99";
+    raf2 = requestAnimationFrame(() => {
+      probe.remove();
+    });
+  });
+
+  return () => {
+    cancelAnimationFrame(raf1);
+    cancelAnimationFrame(raf2);
+    probe.remove();
+  };
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(readInitialTheme);
-  const raf1Ref = useRef<number | null>(null);
-  const raf2Ref = useRef<number | null>(null);
-
-  const cancelPendingRepaint = useCallback(() => {
-    if (raf1Ref.current !== null) {
-      cancelAnimationFrame(raf1Ref.current);
-      raf1Ref.current = null;
-    }
-    if (raf2Ref.current !== null) {
-      cancelAnimationFrame(raf2Ref.current);
-      raf2Ref.current = null;
-    }
-  }, []);
-
-  /**
-   * Fuerza un repintado ligero en iOS WebKit tras el cambio de tema para que
-   * re-muestree `<meta name="theme-color">` al instante incluso con un Drawer abierto.
-   */
-  const scheduleStatusBarRepaint = useCallback(
-    (nextTheme: ThemeMode) => {
-      cancelPendingRepaint();
-      const targetBg = getThemeBaseColor(nextTheme);
-      const nudgeBg = nextTheme === "dark" ? "#010101" : "#F2F2F6";
-
-      // Reflow ligero inmediato tras aplicar clases/estilos nuevos
-      void document.documentElement.offsetHeight;
-
-      raf1Ref.current = requestAnimationFrame(() => {
-        raf1Ref.current = null;
-        const meta = getThemeMeta();
-        if (meta) meta.setAttribute("content", nudgeBg);
-
-        raf2Ref.current = requestAnimationFrame(() => {
-          raf2Ref.current = null;
-          const m = getThemeMeta();
-          if (m) m.setAttribute("content", targetBg);
-          void document.documentElement.offsetHeight;
-        });
-      });
-    },
-    [cancelPendingRepaint]
-  );
+  const cleanupProbeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     applyThemeSync(theme);
   }, [theme]);
 
   useEffect(() => {
-    return () => cancelPendingRepaint();
-  }, [cancelPendingRepaint]);
+    return () => {
+      cleanupProbeRef.current?.();
+      cleanupProbeRef.current = null;
+    };
+  }, []);
 
-  const setTheme = useCallback(
-    (next: ThemeMode) => {
-      // Aplicar síncronamente dentro del gesto táctil del usuario
+  const setTheme = useCallback((next: ThemeMode) => {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+      localStorage.setItem(LEGACY_THEME_KEY, next);
+    } catch {}
+
+    const commitUpdate = () => {
       applyThemeSync(next);
-      scheduleStatusBarRepaint(next);
-      setThemeState(next);
+      flushSync(() => {
+        setThemeState(next);
+      });
+    };
+
+    // Usa View Transitions API (como v1.0.5) para forzar commit del compositor raíz en iOS WebKit
+    const reducedMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const docWithVT = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+
+    if (typeof docWithVT.startViewTransition === "function" && !reducedMotion) {
       try {
-        localStorage.setItem(THEME_STORAGE_KEY, next);
-        localStorage.setItem(LEGACY_THEME_KEY, next);
-      } catch {}
-    },
-    [scheduleStatusBarRepaint]
-  );
+        docWithVT.startViewTransition(commitUpdate);
+      } catch {
+        commitUpdate();
+      }
+    } else {
+      commitUpdate();
+    }
+
+    // Refuerzo de repintado en el borde superior (y=0) por encima de Drawers abiertos
+    cleanupProbeRef.current?.();
+    cleanupProbeRef.current = pulseTopCompositorLayer(getThemeBaseColor(next));
+  }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme(theme === "dark" ? "light" : "dark");
