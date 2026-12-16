@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../lib/supabase";
+import { extractSupabaseErrorMessage } from "../../lib/mediaUpload";
 import { HigDrawer } from "../HigDrawer";
 import { ConfirmDrawer } from "../ConfirmDrawer";
 import {
@@ -31,7 +32,10 @@ async function fetchWishlistItems(): Promise<WishlistItem[]> {
     .from("wishlist_items")
     .select("*")
     .order("created_at", { ascending: false });
-  if (error) throw error;
+  if (error) {
+    console.error("[WishlistTab] Error cargando wishlist_items:", error);
+    throw error;
+  }
   return (data as WishlistItem[]) ?? [];
 }
 
@@ -117,11 +121,14 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
       );
       return { previous };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: (err, _vars, ctx) => {
       if (ctx?.previous) {
         queryClient.setQueryData(["wishlist_items"], ctx.previous);
       }
-      toast.error("No se pudo actualizar la idea");
+      console.error("[WishlistTab] Error actualizando estado de idea:", err);
+      toast.error(
+        `No se pudo actualizar la idea: ${extractSupabaseErrorMessage(err)}`
+      );
     },
     onSuccess: (_data, vars) => {
       if (vars.completado) {
@@ -143,52 +150,70 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
       enlace: string | null;
     }) => {
       if (payload.id !== undefined) {
+        const updatePayload = {
+          titulo: payload.titulo,
+          categoria: payload.categoria,
+          notas: payload.notas,
+          enlace: payload.enlace,
+        };
         const { data, error } = await supabase
           .from("wishlist_items")
-          .update({
-            titulo: payload.titulo,
-            categoria: payload.categoria,
-            notas: payload.notas,
-            enlace: payload.enlace,
-          })
+          .update(updatePayload)
           .eq("id", payload.id)
           .select()
-          .single();
-        if (error) throw error;
-        return { mode: "edit" as const, item: data as WishlistItem };
+          .maybeSingle();
+        if (error) {
+          console.error("[WishlistTab] Error en UPDATE wishlist_items:", {
+            error,
+            payload: updatePayload,
+          });
+          throw error;
+        }
+        return { mode: "edit" as const, item: (data as WishlistItem | null) ?? null };
       }
 
+      const insertPayload = {
+        titulo: payload.titulo,
+        categoria: payload.categoria,
+        notas: payload.notas,
+        enlace: payload.enlace,
+        completado: false,
+        creado_por: activeAuthor,
+      };
       const { data, error } = await supabase
         .from("wishlist_items")
-        .insert([
-          {
-            titulo: payload.titulo,
-            categoria: payload.categoria,
-            notas: payload.notas,
-            enlace: payload.enlace,
-            completado: false,
-            completado_en: null,
-            creado_por: activeAuthor,
-          },
-        ])
+        .insert([insertPayload])
         .select()
-        .single();
-      if (error) throw error;
-      return { mode: "create" as const, item: data as WishlistItem };
+        .maybeSingle();
+      if (error) {
+        console.error("[WishlistTab] Error en INSERT wishlist_items:", {
+          error,
+          payload: insertPayload,
+        });
+        throw error;
+      }
+      return { mode: "create" as const, item: (data as WishlistItem | null) ?? null };
     },
     onSuccess: ({ mode, item }) => {
-      queryClient.setQueryData<WishlistItem[]>(["wishlist_items"], (old = []) => {
-        if (mode === "edit") {
-          return old.map((x) => (String(x.id) === String(item.id) ? item : x));
-        }
-        if (old.some((x) => String(x.id) === String(item.id))) return old;
-        return [item, ...old];
-      });
+      if (item) {
+        queryClient.setQueryData<WishlistItem[]>(["wishlist_items"], (old = []) => {
+          if (mode === "edit") {
+            return old.map((x) => (String(x.id) === String(item.id) ? item : x));
+          }
+          if (old.some((x) => String(x.id) === String(item.id))) return old;
+          return [item, ...old];
+        });
+      }
       closeDrawer();
-      toast.success(mode === "edit" ? "Idea actualizada" : "Idea añadida a la wishlist");
+      toast.success(
+        mode === "edit" ? "Idea actualizada" : "Idea añadida a la wishlist"
+      );
     },
-    onError: () => {
-      toast.error("No se pudo guardar la idea");
+    onError: (err) => {
+      console.error("[WishlistTab] Error guardando idea:", err);
+      toast.error(
+        `No se pudo guardar la idea: ${extractSupabaseErrorMessage(err)}`
+      );
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["wishlist_items"] });
@@ -214,11 +239,14 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
       );
       return { previous };
     },
-    onError: (_err, _id, ctx) => {
+    onError: (err, _id, ctx) => {
       if (ctx?.previous) {
         queryClient.setQueryData(["wishlist_items"], ctx.previous);
       }
-      toast.error("No se pudo eliminar la idea");
+      console.error("[WishlistTab] Error eliminando idea:", err);
+      toast.error(
+        `No se pudo eliminar la idea: ${extractSupabaseErrorMessage(err)}`
+      );
     },
     onSuccess: () => {
       setDeletingItem(null);
@@ -255,9 +283,12 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
     const rawLink = enlace.trim();
     let safeLink: string | null = null;
     if (rawLink) {
-      safeLink = sanitizeHttpUrl(rawLink);
+      const normalizedLink = /^[a-z]+:\/\//i.test(rawLink)
+        ? rawLink
+        : `https://${rawLink}`;
+      safeLink = sanitizeHttpUrl(normalizedLink);
       if (!safeLink) {
-        toast.error("El enlace debe empezar por http:// o https://");
+        toast.error("Introduce un enlace válido (ej. https://...)");
         return;
       }
     }
@@ -537,9 +568,10 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
         <form
           id="wishlist-form"
           onSubmit={handleSubmit}
-          className="flex flex-col gap-4"
+          noValidate
+          className="flex w-full max-w-full min-w-0 flex-col gap-4"
         >
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label
               htmlFor="wish-titulo"
               className="text-[13px] font-semibold text-[var(--hig-label-secondary)]"
@@ -553,11 +585,11 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
               onChange={(e) => setTitulo(e.target.value)}
               placeholder="Ej. Viaje a Japón, Ramen en el centro..."
               autoComplete="off"
-              className="min-h-[48px] w-full rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 text-[16px] text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)]"
+              className="min-h-[48px] w-full min-w-0 rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 text-base text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)] outline-none focus:outline-none"
             />
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <span className="text-[13px] font-semibold text-[var(--hig-label-secondary)]">
               Categoría
             </span>
@@ -569,7 +601,7 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
                     key={id}
                     type="button"
                     onClick={() => setCategoria(id)}
-                    className={`flex min-h-[44px] items-center gap-2 rounded-[12px] border px-3 text-left text-[13px] font-semibold transition active:scale-[0.98] ${
+                    className={`flex min-h-[44px] min-w-0 items-center gap-2 rounded-[12px] border px-3 text-left text-[13px] font-semibold transition active:scale-[0.98] ${
                       selected
                         ? "border-[var(--hig-accent)] bg-[var(--hig-accent-soft)] text-[var(--hig-accent)]"
                         : "border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] text-[var(--hig-label)]"
@@ -583,7 +615,7 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label
               htmlFor="wish-notas"
               className="text-[13px] font-semibold text-[var(--hig-label-secondary)]"
@@ -596,11 +628,11 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
               value={notas}
               onChange={(e) => setNotas(e.target.value)}
               placeholder="Detalles, presupuesto, recomendación..."
-              className="w-full resize-none rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] p-3.5 text-[15px] text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)]"
+              className="w-full min-w-0 resize-none rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] p-3.5 text-base text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)] outline-none focus:outline-none"
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label
               htmlFor="wish-enlace"
               className="text-[13px] font-semibold text-[var(--hig-label-secondary)]"
@@ -609,13 +641,16 @@ export function WishlistTab({ addOpen, onAddOpenChange }: WishlistTabProps) {
             </label>
             <input
               id="wish-enlace"
-              type="url"
+              type="text"
               inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={enlace}
               onChange={(e) => setEnlace(e.target.value)}
               placeholder="https://..."
               autoComplete="off"
-              className="min-h-[48px] w-full rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 text-[15px] text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)]"
+              className="min-h-[48px] w-full min-w-0 rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 text-base text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)] outline-none focus:outline-none"
             />
           </div>
         </form>

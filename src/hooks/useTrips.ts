@@ -198,7 +198,6 @@ export function useTrips() {
   const query = useQuery({
     queryKey: ["trips"],
     queryFn: fetchTrips,
-    staleTime: 30_000,
   });
 
   const trips = query.data ?? [];

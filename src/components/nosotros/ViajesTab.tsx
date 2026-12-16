@@ -69,7 +69,6 @@ export function ViajesTab({ addOpen, onAddOpenChange }: ViajesTabProps) {
   const { data: counts } = useQuery({
     queryKey: ["trip_summary_counts"],
     queryFn: fetchTripSummaryCounts,
-    staleTime: 30_000,
   });
 
   // Formulario nuevo viaje (solo Angel)

@@ -24,9 +24,11 @@ import { TripDetailPage } from "./pages/TripDetailPage";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,
+      staleTime: 0,
       gcTime: 1000 * 60 * 30,
+      refetchOnMount: true,
       refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
       retry: 1,
     },
   },

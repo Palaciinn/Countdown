@@ -82,10 +82,29 @@ export default defineConfig(({ command }) => ({
         ],
       },
       workbox: {
+        cleanupOutdatedCaches: true,
         globPatterns: ["**/*.{js,css,html,ico,svg,woff2}", "icons/*.png"],
         globIgnores: ["**/legacy/**", "**/videos/**", "**/fotos/**"],
         navigateFallbackDenylist: [/\/legacy\//, /\/videos\//, /\/fotos\//],
         runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/.*/i,
+            handler: "NetworkOnly",
+            options: {
+              fetchOptions: {
+                cache: "no-store",
+              },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/.*\.supabase\.co\/auth\/v1\/.*/i,
+            handler: "NetworkOnly",
+            options: {
+              fetchOptions: {
+                cache: "no-store",
+              },
+            },
+          },
           {
             urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
             handler: "NetworkOnly",

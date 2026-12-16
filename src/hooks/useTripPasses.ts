@@ -310,7 +310,6 @@ export function useTripPasses(tripId?: string) {
   const query = useQuery({
     queryKey: ["trip_passes"],
     queryFn: fetchTripPasses,
-    staleTime: 30_000,
   });
 
   const allPasses = query.data ?? [];
