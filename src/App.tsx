@@ -19,6 +19,7 @@ import { LoginPage, sanitizeReturnRoute } from "./pages/LoginPage";
 import { SorpresaPage } from "./pages/SorpresaPage";
 import { AbrirRegaloPage } from "./pages/AbrirRegaloPage";
 import { ViajePage } from "./pages/ViajePage";
+import { TripDetailPage } from "./pages/TripDetailPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -107,6 +108,7 @@ export function App() {
                 <Route path="nosotros" element={<NosotrosPage />} />
                 <Route path="ocio" element={<OcioPage />} />
                 <Route path="viaje" element={<ViajePage />} />
+                <Route path="viajes/:tripId" element={<TripDetailPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

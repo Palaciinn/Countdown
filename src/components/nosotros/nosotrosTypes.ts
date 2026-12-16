@@ -26,6 +26,9 @@ export interface MediaItem {
   file_type: "image" | "video" | string;
   description: string | null;
   created_at: string | null;
+  trip_id?: string | null;
+  ubicacion?: string | null;
+  favorita?: boolean | null;
   publicUrl: string;
 }
 

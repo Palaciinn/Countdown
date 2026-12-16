@@ -17,6 +17,9 @@ const TABLE_TO_QUERY_KEYS: Record<string, string[][]> = {
   daily_game_scores: [["daily_game_scores"]],
   app_settings: [["app_settings"]],
   trip_passes: [["trip_passes"]],
+  trips: [["trips"]],
+  trip_packing_items: [["trip_packing_items"]],
+  trip_plans: [["trip_plans"]],
 };
 
 /**
@@ -72,6 +75,9 @@ export function useRealtimeSync() {
       queryClient.refetchQueries({ queryKey: ["app_settings"] });
       // Invalidar claves críticas sincronizadas entre ambos dispositivos
       queryClient.invalidateQueries({ queryKey: ["trip_passes"] });
+      queryClient.invalidateQueries({ queryKey: ["trips"] });
+      queryClient.invalidateQueries({ queryKey: ["trip_packing_items"] });
+      queryClient.invalidateQueries({ queryKey: ["trip_plans"] });
       queryClient.invalidateQueries({ queryKey: ["partner_status"] });
       queryClient.invalidateQueries({ queryKey: ["estados"] });
       queryClient.invalidateQueries({ queryKey: ["recados"] });

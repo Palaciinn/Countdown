@@ -27,6 +27,12 @@ export function TabBar({ onScrollTop }: TabBarProps) {
     if (tabPath === "/") {
       return location.pathname === "/" || location.pathname === "";
     }
+    if (tabPath === "/nosotros") {
+      return (
+        location.pathname.startsWith("/nosotros") ||
+        location.pathname.startsWith("/viajes")
+      );
+    }
     return location.pathname.startsWith(tabPath);
   };
 
@@ -62,7 +68,11 @@ export function TabBar({ onScrollTop }: TabBarProps) {
                 type="button"
                 aria-current={active ? "page" : undefined}
                 onClick={() => {
-                  if (active) {
+                  const isExact =
+                    path === "/"
+                      ? location.pathname === "/" || location.pathname === ""
+                      : location.pathname === path;
+                  if (isExact) {
                     onScrollTop();
                   } else {
                     navigate(path);

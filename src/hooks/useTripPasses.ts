@@ -11,6 +11,7 @@ export type RawTripPassRow = Record<string, unknown>;
 
 export interface TripPass {
   id: string | number;
+  trip_id: string;
   legKey: TripLegKey | string;
   sortOrder: number;
   title: string;
@@ -189,6 +190,7 @@ function normalizeTripPass(raw: RawTripPassRow, idx = 0): TripPass {
 
   return {
     id,
+    trip_id: firstString(raw, ["trip_id"], "rumania-2027"),
     legKey,
     sortOrder,
     title: firstString(
@@ -302,7 +304,7 @@ async function fetchTripPasses(): Promise<TripPass[]> {
   );
 }
 
-export function useTripPasses() {
+export function useTripPasses(tripId?: string) {
   const queryClient = useQueryClient();
 
   const query = useQuery({
@@ -310,6 +312,11 @@ export function useTripPasses() {
     queryFn: fetchTripPasses,
     staleTime: 30_000,
   });
+
+  const allPasses = query.data ?? [];
+  const filteredPasses = tripId
+    ? allPasses.filter((p) => p.trip_id === tripId)
+    : allPasses;
 
   const patchCacheRow = (updated: TripPass) => {
     queryClient.setQueryData<TripPass[]>(["trip_passes"], (old = []) =>
@@ -452,7 +459,8 @@ export function useTripPasses() {
   });
 
   return {
-    passes: query.data ?? [],
+    passes: filteredPasses,
+    allPasses,
     isLoading: query.isLoading,
     updatePass: updatePassMutation.mutateAsync,
     isUpdatingPass: updatePassMutation.isPending,

@@ -13,9 +13,10 @@ import Video from "yet-another-react-lightbox/plugins/video";
 import Captions from "yet-another-react-lightbox/plugins/captions";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
-import { Download, ImagePlus, Images, Loader2, Play, Trash2, Upload } from "lucide-react";
+import { Download, ImagePlus, Images, Loader2, Plane, Play, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../../context/AuthContext";
+import { useTrips, getTripShortLabel } from "../../hooks/useTrips";
 import { supabase } from "../../lib/supabase";
 import { HigDrawer } from "../HigDrawer";
 import { ConfirmDrawer } from "../ConfirmDrawer";
@@ -102,10 +103,30 @@ export function RecuerdosTab({
   const { playerDbName } = useAuth();
   const activeAuthor = playerDbName ?? "Angel";
 
-  const { data: items = [], isLoading, isFetched } = useQuery({
+  const { data: rawItems = [], isLoading, isFetched } = useQuery({
     queryKey: ["media_galeria"],
     queryFn: fetchMediaGaleria,
   });
+
+  const { trips, lockedTripIds } = useTrips();
+
+  // Blindaje anti-spoiler: oculta para Lily cualquier recuerdo de un viaje bloqueado
+  const items = useMemo(
+    () =>
+      rawItems.filter((item) => {
+        if (!item.trip_id) return true;
+        return !lockedTripIds.has(item.trip_id);
+      }),
+    [rawItems, lockedTripIds]
+  );
+
+  const tripLabelById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const t of trips) {
+      map.set(t.id, getTripShortLabel(t));
+    }
+    return map;
+  }, [trips]);
 
   // Visor Lightbox
   const [lightboxIndex, setLightboxIndex] = useState(-1);
@@ -133,6 +154,13 @@ export function RecuerdosTab({
   const slides = useMemo<Slide[]>(() => {
     return items.map((item) => {
       const dateStr = formatMediaDate(item.created_at);
+      const tripLabel = item.trip_id ? tripLabelById.get(item.trip_id) : null;
+      const loc = item.ubicacion?.trim() || "";
+      const titleParts = [
+        dateStr,
+        loc || (tripLabel ? `Viaje a ${tripLabel}` : ""),
+      ].filter(Boolean);
+      const titleStr = titleParts.join(" · ");
       const desc = item.description?.trim() || "";
       if (item.file_type === "video") {
         return {
@@ -143,18 +171,18 @@ export function RecuerdosTab({
               type: inferMediaMimeAndExt(item.file_path, "video", "").mime,
             },
           ],
-          title: dateStr || undefined,
+          title: titleStr || undefined,
           description: desc || undefined,
         };
       }
       return {
         src: item.publicUrl,
         alt: desc || "Recuerdo",
-        title: dateStr || undefined,
+        title: titleStr || undefined,
         description: desc || undefined,
       };
     });
-  }, [items]);
+  }, [items, tripLabelById]);
 
   // Estado formulario subida de recuerdo
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -435,6 +463,16 @@ export function RecuerdosTab({
         <div className="-mx-2 grid grid-cols-3 gap-[3px] sm:mx-0 sm:gap-1.5">
           {items.map((item, idx) => {
             const isVideo = item.file_type === "video";
+            const tripShort = item.trip_id
+              ? tripLabelById.get(item.trip_id) || "Viaje"
+              : null;
+            const locText = item.ubicacion?.trim() || "";
+            const badgeText = tripShort
+              ? locText
+                ? `${tripShort} · ${locText}`
+                : tripShort
+              : locText || null;
+
             return (
               <button
                 key={item.id}
@@ -471,6 +509,27 @@ export function RecuerdosTab({
                     decoding="async"
                     className="h-full w-full object-cover transition duration-200 group-active:scale-[0.97]"
                   />
+                )}
+
+                {/* Etiqueta discreta de viaje / ubicación */}
+                {badgeText && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-1.5 left-1.5 inline-flex max-w-[calc(100%-34px)] items-center gap-1 rounded-full bg-black/58 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm"
+                  >
+                    {tripShort && <Plane className="h-2.5 w-2.5 shrink-0" />}
+                    <span className="truncate">{badgeText}</span>
+                  </span>
+                )}
+
+                {/* Estrella discreta si es favorita */}
+                {item.favorita && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm"
+                  >
+                    <Star className="h-3 w-3 fill-[#FFCC00] text-[#FFCC00]" />
+                  </span>
                 )}
               </button>
             );

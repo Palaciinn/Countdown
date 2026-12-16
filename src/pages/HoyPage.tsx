@@ -263,17 +263,24 @@ async function fetchMenuHoy(): Promise<MenuHoyData> {
   };
 }
 
-async function fetchRecuerdoHoy(): Promise<RecuerdoHoyData | null> {
+async function fetchRecuerdoHoy(
+  allowLockedTripPhotos: boolean
+): Promise<RecuerdoHoyData | null> {
   const { data, error } = await supabase
     .from("media_galeria")
-    .select("id, file_path, file_type, description, created_at")
+    .select("id, file_path, file_type, description, created_at, trip_id")
     .eq("file_type", "image")
     .order("id", { ascending: true });
 
   if (error || !Array.isArray(data) || data.length === 0) return null;
 
-  const idx = getDailySeedHash() % data.length;
-  const item = data[idx];
+  const eligible = allowLockedTripPhotos
+    ? data
+    : data.filter((item) => item.trip_id !== "rumania-2027");
+  if (eligible.length === 0) return null;
+
+  const idx = getDailySeedHash() % eligible.length;
+  const item = eligible[idx];
   const { data: pub } = supabase.storage.from("galeria").getPublicUrl(item.file_path);
   if (!pub?.publicUrl) return null;
 
@@ -338,9 +345,10 @@ export function HoyPage() {
     queryFn: fetchMenuHoy,
   });
 
+  const allowLockedTripPhotos = isAdmin || settings.gift_claimed;
   const { data: recuerdoHoy } = useQuery({
-    queryKey: ["recuerdo_hoy", getLocalDateKey()],
-    queryFn: fetchRecuerdoHoy,
+    queryKey: ["recuerdo_hoy", getLocalDateKey(), allowLockedTripPhotos],
+    queryFn: () => fetchRecuerdoHoy(allowLockedTripPhotos),
   });
 
   const { data: recados = [] } = useQuery({
