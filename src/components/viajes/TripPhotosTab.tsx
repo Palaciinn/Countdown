@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Lightbox, { type Slide } from "yet-another-react-lightbox";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
@@ -22,19 +15,16 @@ import {
   Play,
   Star,
   Trash2,
-  Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../lib/supabase";
-import { HigDrawer } from "../HigDrawer";
-import { ConfirmDrawer } from "../ConfirmDrawer";
 import {
-  compressImageToWebP,
-  formatBytes,
-  formatMediaDate,
-  type MediaItem,
-} from "../nosotros/nosotrosTypes";
+  MEDIA_GALERIA_BUCKET,
+  MEDIA_GALERIA_TABLE,
+} from "../../lib/mediaUpload";
+import { ConfirmDrawer } from "../ConfirmDrawer";
+import { PhotoUploadDrawer } from "../PhotoUploadDrawer";
+import { formatMediaDate, type MediaItem } from "../nosotros/nosotrosTypes";
 
 interface TripPhotosTabProps {
   tripId: string;
@@ -46,16 +36,19 @@ const LOCATION_PRESETS_ROMANIA = ["Bucarest", "Malu Spart", "Madrid"] as const;
 
 async function fetchTripMedia(tripId: string): Promise<MediaItem[]> {
   const { data, error } = await supabase
-    .from("media_galeria")
+    .from(MEDIA_GALERIA_TABLE)
     .select("*")
     .eq("trip_id", tripId)
     .order("created_at", { ascending: false });
 
-  if (error) throw error;
+  if (error) {
+    console.error("[TripPhotosTab] Error cargando fotos del viaje:", error);
+    throw error;
+  }
 
   return ((data ?? []) as Array<Omit<MediaItem, "publicUrl">>).map((item) => {
     const { data: pub } = supabase.storage
-      .from("galeria")
+      .from(MEDIA_GALERIA_BUCKET)
       .getPublicUrl(item.file_path);
     return {
       ...item,
@@ -119,8 +112,6 @@ export function TripPhotosTab({
   onAddOpenChange,
 }: TripPhotosTabProps) {
   const queryClient = useQueryClient();
-  const { playerDbName } = useAuth();
-  const activeAuthor = playerDbName ?? "Angel";
 
   const queryKey = ["media_galeria", "trip", tripId] as const;
 
@@ -140,154 +131,6 @@ export function TripPhotosTab({
   const [lightboxIndex, setLightboxIndex] = useState(-1);
   const [deletingItem, setDeletingItem] = useState<MediaItem | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
-
-  // Formulario subida
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [photoDate, setPhotoDate] = useState(() => todayIsoDate());
-  const [ubicacion, setUbicacion] = useState("");
-  const [description, setDescription] = useState("");
-  const [favorita, setFavorita] = useState(false);
-  const [uploadPct, setUploadPct] = useState(0);
-  const [uploadStage, setUploadStage] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
-
-  const resetForm = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setSelectedFile(null);
-    setPreviewUrl(null);
-    setPhotoDate(todayIsoDate());
-    setUbicacion("");
-    setDescription("");
-    setFavorita(false);
-    setUploadPct(0);
-    setUploadStage("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const handleDrawerChange = (open: boolean) => {
-    if (!open && isUploading) return;
-    if (!open) resetForm();
-    onAddOpenChange(open);
-  };
-
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setSelectedFile(file);
-    setPreviewUrl(file ? URL.createObjectURL(file) : null);
-  };
-
-  const handleUploadSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!selectedFile || isUploading) {
-      toast.error("Elige primero una foto o vídeo");
-      return;
-    }
-    const isImage = selectedFile.type.startsWith("image/");
-    const isVideo = selectedFile.type.startsWith("video/");
-    if (!isImage && !isVideo) {
-      toast.error("Solo se admiten imágenes o vídeos");
-      return;
-    }
-
-    setIsUploading(true);
-    let progressTimer: ReturnType<typeof setInterval> | null = null;
-
-    try {
-      let uploadPayload: Blob | File = selectedFile;
-      let ext =
-        selectedFile.name
-          .split(".")
-          .pop()
-          ?.toLowerCase()
-          .replace(/[^a-z0-9]/g, "") || (isVideo ? "mp4" : "jpg");
-      let contentType =
-        selectedFile.type || (isVideo ? "video/mp4" : "image/jpeg");
-      const fileType: "image" | "video" = isVideo ? "video" : "image";
-
-      if (isImage) {
-        setUploadPct(25);
-        setUploadStage("Comprimiendo foto a WebP…");
-        const compressed = await compressImageToWebP(selectedFile, {
-          maxWidth: 1600,
-          quality: 0.82,
-        });
-        uploadPayload = compressed.blob;
-        ext = compressed.ext;
-        contentType = compressed.mime;
-        setUploadPct(60);
-        setUploadStage(
-          `Subiendo ${ext.toUpperCase()} (${formatBytes(uploadPayload.size)})…`
-        );
-      } else {
-        let pct = 18;
-        setUploadPct(pct);
-        setUploadStage(`Subiendo vídeo (${formatBytes(selectedFile.size)})…`);
-        progressTimer = setInterval(() => {
-          pct = Math.min(88, pct + 7);
-          setUploadPct(pct);
-        }, 450);
-      }
-
-      const folderDate = photoDate || todayIsoDate();
-      const filePath = `${activeAuthor}/${folderDate}/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2)}.${ext}`;
-
-      const { error: storageErr } = await supabase.storage
-        .from("galeria")
-        .upload(filePath, uploadPayload, { contentType });
-
-      if (progressTimer) clearInterval(progressTimer);
-      if (storageErr) throw storageErr;
-
-      setUploadPct(92);
-      setUploadStage("Guardando en álbum del viaje…");
-
-      // Guardar fecha real elegida (mediodía local para evitar desfases de zona horaria)
-      const createdAtIso = photoDate
-        ? new Date(`${photoDate}T12:00:00`).toISOString()
-        : new Date().toISOString();
-
-      const { error: dbErr } = await supabase.from("media_galeria").insert({
-        file_path: filePath,
-        file_type: fileType,
-        description: description.trim() || null,
-        trip_id: tripId,
-        ubicacion: ubicacion.trim() || null,
-        favorita,
-        created_at: createdAtIso,
-      });
-
-      if (dbErr) throw dbErr;
-
-      setUploadPct(100);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey }),
-        queryClient.invalidateQueries({ queryKey: ["media_galeria"] }),
-        queryClient.invalidateQueries({ queryKey: ["recuerdo_hoy"] }),
-        queryClient.invalidateQueries({ queryKey: ["trip_summary_counts"] }),
-      ]);
-
-      resetForm();
-      onAddOpenChange(false);
-      toast.success("Foto añadida al álbum del viaje");
-    } catch (err) {
-      if (progressTimer) clearInterval(progressTimer);
-      console.error("Error subiendo foto del viaje:", err);
-      toast.error("No se pudo subir la foto");
-    } finally {
-      setIsUploading(false);
-    }
-  };
 
   // Toggle favorita en vivo desde el Lightbox
   const toggleFavoriteMutation = useMutation({
@@ -667,209 +510,16 @@ export function TripPhotosTab({
         }}
       />
 
-      {/* Drawer: Añadir foto al viaje */}
-      <HigDrawer
+      {/* Drawer unificado: Subida múltiple con EXIF automático y compresión WebP */}
+      <PhotoUploadDrawer
         open={addOpen}
-        onOpenChange={handleDrawerChange}
-        title="Añadir foto al viaje"
-        description="Sube una foto o vídeo vinculada a este viaje"
-        footer={
-          <button
-            type="submit"
-            form="trip-photo-upload-form"
-            disabled={isUploading || !selectedFile}
-            className="min-h-[50px] w-full rounded-[14px] bg-[var(--hig-accent)] px-4 text-[16px] font-semibold text-white transition active:scale-[0.985] disabled:opacity-50"
-          >
-            {isUploading ? uploadStage || "Subiendo…" : "Guardar en el álbum"}
-          </button>
+        onOpenChange={onAddOpenChange}
+        tripId={tripId}
+        locationSuggestions={
+          tripId === "rumania-2027" ? LOCATION_PRESETS_ROMANIA : undefined
         }
-      >
-        <form
-          id="trip-photo-upload-form"
-          onSubmit={handleUploadSubmit}
-          className="flex flex-col gap-4"
-        >
-          <input
-            ref={fileInputRef}
-            id="trip-photo-file"
-            type="file"
-            accept="image/*,video/*"
-            onChange={handleFileChange}
-            disabled={isUploading}
-            className="sr-only"
-          />
-
-          <label
-            htmlFor="trip-photo-file"
-            className="flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-[16px] border border-dashed border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] p-4 text-center"
-          >
-            {previewUrl && selectedFile ? (
-              <div className="flex w-full flex-col items-center gap-2">
-                {selectedFile.type.startsWith("video/") ? (
-                  <video
-                    src={previewUrl}
-                    controls
-                    playsInline
-                    muted
-                    className="max-h-[200px] w-full rounded-[12px] bg-black object-contain"
-                  />
-                ) : (
-                  <img
-                    src={previewUrl}
-                    alt="Vista previa"
-                    className="max-h-[200px] w-full rounded-[12px] object-contain"
-                  />
-                )}
-                <span className="text-[12px] text-[var(--hig-label-secondary)]">
-                  {selectedFile.name} · {formatBytes(selectedFile.size)}
-                </span>
-              </div>
-            ) : (
-              <>
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--hig-accent-soft)] text-[var(--hig-accent)]">
-                  <Upload className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-[15px] font-semibold text-[var(--hig-label)]">
-                    Elegir foto o vídeo
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-[var(--hig-label-secondary)]">
-                    Se optimiza a WebP y aparece en Recuerdos
-                  </p>
-                </div>
-              </>
-            )}
-          </label>
-
-          {isUploading && (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-[12px] text-[var(--hig-label-secondary)]">
-                <span>{uploadStage}</span>
-                <span className="tabular-nums">{uploadPct}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--hig-fill)]">
-                <div
-                  className="h-full rounded-full bg-[var(--hig-accent)] transition-all duration-300"
-                  style={{ width: `${uploadPct}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Fecha real de la foto */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="trip-photo-date"
-              className="text-[13px] font-semibold text-[var(--hig-label-secondary)]"
-            >
-              Fecha de la foto
-            </label>
-            <input
-              id="trip-photo-date"
-              type="date"
-              value={photoDate}
-              onChange={(e) => setPhotoDate(e.target.value)}
-              disabled={isUploading}
-              className="tabular-nums min-h-[48px] w-full rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 text-base text-[var(--hig-label)]"
-            />
-          </div>
-
-          {/* Ubicación opcional + chips rápidos */}
-          <div className="flex flex-col gap-2">
-            <label
-              htmlFor="trip-photo-loc"
-              className="text-[13px] font-semibold text-[var(--hig-label-secondary)]"
-            >
-              Ubicación (opcional)
-            </label>
-            {tripId === "rumania-2027" && (
-              <div className="flex flex-wrap gap-1.5">
-                {LOCATION_PRESETS_ROMANIA.map((city) => (
-                  <button
-                    key={city}
-                    type="button"
-                    onClick={() => setUbicacion(city)}
-                    className={`min-h-[34px] rounded-full border px-3 text-[12px] font-semibold transition ${
-                      ubicacion === city
-                        ? "border-[var(--hig-accent)] bg-[var(--hig-accent-soft)] text-[var(--hig-accent)]"
-                        : "border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] text-[var(--hig-label)]"
-                    }`}
-                  >
-                    {city}
-                  </button>
-                ))}
-              </div>
-            )}
-            <input
-              id="trip-photo-loc"
-              type="text"
-              value={ubicacion}
-              onChange={(e) => setUbicacion(e.target.value)}
-              disabled={isUploading}
-              placeholder="Ej. Bucarest, Malu Spart, Madrid…"
-              className="min-h-[48px] w-full rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 text-base text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)]"
-            />
-          </div>
-
-          {/* Descripción */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="trip-photo-desc"
-              className="text-[13px] font-semibold text-[var(--hig-label-secondary)]"
-            >
-              Descripción (opcional)
-            </label>
-            <textarea
-              id="trip-photo-desc"
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              disabled={isUploading}
-              placeholder="Un momento bonito de este día…"
-              className="w-full resize-none rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 py-3 text-base text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)]"
-            />
-          </div>
-
-          {/* Toggle Favorita (para Recap anual) */}
-          <label className="flex min-h-[54px] cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 py-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Star
-                className={`h-5 w-5 shrink-0 ${
-                  favorita
-                    ? "fill-[#FFCC00] text-[#FFCC00]"
-                    : "text-[var(--hig-label-tertiary)]"
-                }`}
-              />
-              <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-[var(--hig-label)]">
-                  Marcar como favorita
-                </p>
-                <p className="text-[12px] text-[var(--hig-label-secondary)]">
-                  Destacada para vuestro Recap anual
-                </p>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={favorita}
-              onChange={(e) => setFavorita(e.target.checked)}
-              className="sr-only"
-            />
-            <span
-              aria-hidden="true"
-              className={`relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full transition-colors ${
-                favorita ? "bg-[var(--hig-green)]" : "bg-[var(--hig-fill-strong)]"
-              }`}
-            >
-              <span
-                className={`inline-block h-[27px] w-[27px] rounded-full bg-white shadow transition-transform ${
-                  favorita ? "translate-x-[22px]" : "translate-x-[2px]"
-                }`}
-              />
-            </span>
-          </label>
-        </form>
-      </HigDrawer>
+        title="Añadir fotos al viaje"
+      />
 
       {/* Confirmación de borrado */}
       <ConfirmDrawer

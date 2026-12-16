@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Lightbox, { type Slide } from "yet-another-react-lightbox";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
@@ -13,19 +6,22 @@ import Video from "yet-another-react-lightbox/plugins/video";
 import Captions from "yet-another-react-lightbox/plugins/captions";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
-import { Download, ImagePlus, Images, Loader2, Plane, Play, Star, Trash2, Upload } from "lucide-react";
+import {
+  Download,
+  ImagePlus,
+  Images,
+  Loader2,
+  Plane,
+  Play,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "../../context/AuthContext";
 import { useTrips, getTripShortLabel } from "../../hooks/useTrips";
 import { supabase } from "../../lib/supabase";
-import { HigDrawer } from "../HigDrawer";
 import { ConfirmDrawer } from "../ConfirmDrawer";
-import {
-  compressImageToWebP,
-  formatBytes,
-  formatMediaDate,
-  type MediaItem,
-} from "./nosotrosTypes";
+import { PhotoUploadDrawer } from "../PhotoUploadDrawer";
+import { formatMediaDate, type MediaItem } from "./nosotrosTypes";
 
 interface RecuerdosTabProps {
   addOpen: boolean;
@@ -100,8 +96,6 @@ export function RecuerdosTab({
   onConsumeDeepLink,
 }: RecuerdosTabProps) {
   const queryClient = useQueryClient();
-  const { playerDbName } = useAuth();
-  const activeAuthor = playerDbName ?? "Angel";
 
   const { data: rawItems = [], isLoading, isFetched } = useQuery({
     queryKey: ["media_galeria"],
@@ -183,141 +177,6 @@ export function RecuerdosTab({
       };
     });
   }, [items, tripLabelById]);
-
-  // Estado formulario subida de recuerdo
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [description, setDescription] = useState("");
-  const [uploadPct, setUploadPct] = useState(0);
-  const [uploadStage, setUploadStage] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
-
-  // Limpieza del ObjectURL de preview
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
-
-  const resetUploadForm = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setSelectedFile(null);
-    setPreviewUrl(null);
-    setDescription("");
-    setUploadPct(0);
-    setUploadStage("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const handleDrawerOpenChange = (open: boolean) => {
-    if (!open && isUploading) return;
-    if (!open) resetUploadForm();
-    onAddOpenChange(open);
-  };
-
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setSelectedFile(file);
-    if (file) {
-      setPreviewUrl(URL.createObjectURL(file));
-    } else {
-      setPreviewUrl(null);
-    }
-  };
-
-  const handleUploadSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!selectedFile || isUploading) {
-      toast.error("Elige primero una foto o vídeo");
-      return;
-    }
-
-    const isImage = selectedFile.type.startsWith("image/");
-    const isVideo = selectedFile.type.startsWith("video/");
-    if (!isImage && !isVideo) {
-      toast.error("Solo se admiten imágenes o vídeos");
-      return;
-    }
-
-    setIsUploading(true);
-    let progressTimer: ReturnType<typeof setInterval> | null = null;
-
-    try {
-      let uploadPayload: Blob | File = selectedFile;
-      let ext =
-        selectedFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") ||
-        (isVideo ? "mp4" : "jpg");
-      let contentType =
-        selectedFile.type || (isVideo ? "video/mp4" : "image/jpeg");
-      const fileType: "image" | "video" = isVideo ? "video" : "image";
-
-      if (isImage) {
-        setUploadPct(25);
-        setUploadStage("Comprimiendo foto a WebP…");
-        const compressed = await compressImageToWebP(selectedFile, {
-          maxWidth: 1600,
-          quality: 0.82,
-        });
-        uploadPayload = compressed.blob;
-        ext = compressed.ext;
-        contentType = compressed.mime;
-        setUploadPct(58);
-        setUploadStage(
-          `Subiendo ${ext.toUpperCase()} (${formatBytes(uploadPayload.size)})…`
-        );
-      } else {
-        let pct = 18;
-        setUploadPct(pct);
-        setUploadStage(`Subiendo vídeo (${formatBytes(selectedFile.size)})…`);
-        progressTimer = setInterval(() => {
-          pct = Math.min(88, pct + 7);
-          setUploadPct(pct);
-        }, 450);
-      }
-
-      // Ruta exacta compatible con v1 y HoyPage: `${who}/${YYYY-MM-DD}/${ts}-${rand}.${ext}`
-      const carpeta = new Date().toISOString().slice(0, 10);
-      const filePath = `${activeAuthor}/${carpeta}/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2)}.${ext}`;
-
-      const { error: storageErr } = await supabase.storage
-        .from("galeria")
-        .upload(filePath, uploadPayload, { contentType });
-
-      if (progressTimer) clearInterval(progressTimer);
-      if (storageErr) throw storageErr;
-
-      setUploadPct(92);
-      setUploadStage("Guardando recuerdo…");
-
-      const { error: dbErr } = await supabase.from("media_galeria").insert({
-        file_path: filePath,
-        file_type: fileType,
-        description: description.trim() || null,
-      });
-
-      if (dbErr) throw dbErr;
-
-      setUploadPct(100);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["media_galeria"] }),
-        queryClient.invalidateQueries({ queryKey: ["recuerdo_hoy"] }),
-      ]);
-
-      resetUploadForm();
-      onAddOpenChange(false);
-      toast.success("Recuerdo añadido a la galería");
-    } catch (err) {
-      if (progressTimer) clearInterval(progressTimer);
-      console.error("Error subiendo recuerdo:", err);
-      toast.error("No se pudo subir el recuerdo");
-    } finally {
-      setIsUploading(false);
-    }
-  };
 
   // Mutación borrar recuerdo (Storage + media_galeria)
   const deleteMediaMutation = useMutation({
@@ -611,125 +470,12 @@ export function RecuerdosTab({
         }}
       />
 
-      {/* Drawer: Subir nuevo recuerdo con compresión WebP */}
-      <HigDrawer
+      {/* Drawer unificado: Subida múltiple con EXIF automático y compresión WebP */}
+      <PhotoUploadDrawer
         open={addOpen}
-        onOpenChange={handleDrawerOpenChange}
-        title="Nuevo recuerdo"
-        description="Sube una foto o vídeo a la galería compartida"
-        footer={
-          <button
-            type="submit"
-            form="recuerdo-upload-form"
-            disabled={isUploading || !selectedFile}
-            className="min-h-[50px] w-full rounded-[14px] bg-[var(--hig-accent)] px-4 text-[16px] font-semibold text-white transition active:scale-[0.985] disabled:opacity-50"
-          >
-            {isUploading ? uploadStage || "Subiendo..." : "Guardar recuerdo"}
-          </button>
-        }
-      >
-        <form
-          id="recuerdo-upload-form"
-          onSubmit={handleUploadSubmit}
-          className="flex flex-col gap-4"
-        >
-          {/* Selector de archivo + preview */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*,video/*"
-            onChange={handleFileChange}
-            disabled={isUploading}
-            className="sr-only"
-            id="recuerdo-file-input"
-          />
-
-          <label
-            htmlFor="recuerdo-file-input"
-            className="flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-[16px] border border-dashed border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] p-4 text-center transition active:scale-[0.99]"
-          >
-            {previewUrl && selectedFile ? (
-              <div className="flex w-full flex-col items-center gap-2.5">
-                {selectedFile.type.startsWith("video/") ? (
-                  <video
-                    src={previewUrl}
-                    controls
-                    playsInline
-                    muted
-                    className="max-h-[220px] w-full rounded-[12px] bg-black object-contain"
-                  />
-                ) : (
-                  <img
-                    src={previewUrl}
-                    alt="Vista previa"
-                    className="max-h-[220px] w-full rounded-[12px] object-contain"
-                  />
-                )}
-                <div className="text-[12px] text-[var(--hig-label-secondary)]">
-                  <span className="font-semibold text-[var(--hig-label)]">
-                    {selectedFile.name}
-                  </span>{" "}
-                  · {formatBytes(selectedFile.size)}
-                  {selectedFile.type.startsWith("image/") && (
-                    <span className="block text-[11px] text-[var(--hig-accent)]">
-                      Se comprimirá a WebP (máx. 1600px, calidad 82%)
-                    </span>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <>
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--hig-accent-soft)] text-[var(--hig-accent)]">
-                  <Upload className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-[15px] font-semibold text-[var(--hig-label)]">
-                    Elegir foto o vídeo
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-[var(--hig-label-secondary)]">
-                    Las fotos se optimizan automáticamente a WebP
-                  </p>
-                </div>
-              </>
-            )}
-          </label>
-
-          {/* Barra de progreso */}
-          {isUploading && (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-[12px] font-medium text-[var(--hig-label-secondary)]">
-                <span>{uploadStage}</span>
-                <span className="tabular-nums">{uploadPct}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--hig-fill)]">
-                <div
-                  className="h-full rounded-full bg-[var(--hig-accent)] transition-all duration-300"
-                  style={{ width: `${uploadPct}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Descripción */}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="recuerdo-desc"
-              className="text-[13px] font-semibold text-[var(--hig-label-secondary)]"
-            >
-              Descripción (opcional)
-            </label>
-            <textarea
-              id="recuerdo-desc"
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              disabled={isUploading}
-              placeholder="Ej. Cena en la playa, escapada de finde..."
-              className="w-full resize-none rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] p-3.5 text-[15px] text-[var(--hig-label)] placeholder:text-[var(--hig-label-tertiary)]"
-            />
-          </div>
-        </form>
-      </HigDrawer>
+        onOpenChange={onAddOpenChange}
+        title="Añadir recuerdos"
+      />
 
       {/* Confirmación de borrado (z-[1010/1020] > Lightbox z-800) */}
       <ConfirmDrawer
