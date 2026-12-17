@@ -595,7 +595,7 @@ export function AbrirRegaloPage() {
                     isDark ? "text-[#8E8E93]" : "text-[#6E6E73]"
                   }`}
                 >
-                  Billetes de tren a Madrid (28 dic y 7 ene) incluidos en tu Cartera
+                  Billetes de tren incluidos en tu cartera
                 </p>
               </div>
             </article>
