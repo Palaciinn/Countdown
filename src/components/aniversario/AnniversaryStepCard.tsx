@@ -111,9 +111,9 @@ export function AnniversaryStepCard({
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
-  // Simetría: Regalo 1 siempre muestra el badge "10:45" igual que Regalos 2–8
+  // Simetría: Regalo 1 siempre muestra el badge "09:00" (hora de desbloqueo del día)
   const hourLabel =
-    formatShortHour(step.unlock_at) || (step.step_number === 1 ? "10:45" : "");
+    step.step_number === 1 ? "09:00" : formatShortHour(step.unlock_at);
   const safeMapsUrl = sanitizeHttpUrl(step.maps_url);
   const isFinalGift = step.step_number === 8;
   const isStep3 = step.step_number === 3;

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowRight,
   Check,
   ChevronRight,
+  Clock,
   Dices,
   EyeOff,
   Gift,
@@ -386,22 +388,42 @@ export function HoyPage() {
       (e) => !e.step.is_revealed && e.isBeforeScheduledTime && e.unlockAtMs !== null
     );
 
-    let subtitle = `${revealedCount} de ${total} regalos descubiertos`;
+    const progressPct = Math.round((revealedCount / total) * 100);
+    let statusLine = `${revealedCount} de ${total} regalos descubiertos`;
+
     if (!isAnniversaryUnlocked) {
-      subtitle = `${total} regalos · Se activa 19 dic a las 09:00`;
+      statusLine = `${total} regalos preparados · Se activa a las 09:00`;
     } else if (readyStep) {
-      subtitle = `¡Regalo ${readyStep.step.step_number} listo para descubrir!`;
+      statusLine = `Regalo ${readyStep.step.step_number} listo para abrir`;
     } else if (needsPhotoStep) {
-      subtitle = `Sube la foto del regalo ${needsPhotoStep.step.step_number - 1} para desbloquear el ${needsPhotoStep.step.step_number}`;
+      statusLine = `Sube la foto del regalo ${needsPhotoStep.step.step_number - 1} para abrir el ${needsPhotoStep.step.step_number}`;
     } else if (nextTimedStep && nextTimedStep.unlockAtMs !== null) {
-      subtitle = `${revealedCount} de ${total} regalos descubiertos · Siguiente en ${formatLiveCountdown(
+      statusLine = `Próximo regalo en ${formatLiveCountdown(
         nextTimedStep.unlockAtMs - nowMs
       )}`;
     } else if (revealedCount >= total && total > 0) {
-      subtitle = `${total} de ${total} regalos descubiertos`;
+      statusLine = `¡Los ${total} regalos descubiertos!`;
     }
 
-    return { revealedCount, total, subtitle, hasReady: Boolean(readyStep) };
+    const ctaLabel =
+      isAnniversaryUnlocked && revealedCount > 1
+        ? "Continuar nuestro día"
+        : "Entrar a nuestro día";
+
+    return {
+      revealedCount,
+      total,
+      progressPct,
+      statusLine,
+      ctaLabel,
+      hasCountdown: Boolean(
+        isAnniversaryUnlocked &&
+          !readyStep &&
+          !needsPhotoStep &&
+          nextTimedStep &&
+          nextTimedStep.unlockAtMs !== null
+      ),
+    };
   }, [showAnniversaryCard, anniversarySteps, nowMs, isAnniversaryUnlocked, isAdmin]);
 
   // Carrusel contador (Vista 1 / Vista 2)
@@ -746,9 +768,83 @@ export function HoyPage() {
         })}
       </section>
 
-      {/* 2a-0. Tarjeta Nuestro Día Especial (Aniversario — visible tras QR 1 o siempre para Angel) */}
+      {/* 2a-0. Tarjeta Hero Nuestro Día Especial (Aniversario 19 dic 09:00 — oculta para Lily antes de hora) */}
       {showAnniversaryCard && anniversarySummary && (
-        <section aria-label="Nuestro Día Especial">
+        <section
+          aria-label="Nuestro Día Especial"
+          className="grand-final-shimmer relative flex w-full flex-col gap-4 overflow-hidden rounded-3xl border border-[#D4AF37]/40 bg-white p-5 text-[#1D1D1F] shadow-[0_12px_34px_rgba(225,29,72,0.10)] dark:border-[#D4AF37]/30 dark:bg-[#1C1C1E] dark:text-white dark:shadow-[0_14px_40px_rgba(212,175,55,0.08)]"
+          style={{
+            backgroundImage:
+              theme === "dark"
+                ? "radial-gradient(circle at 92% 8%, rgba(212, 175, 55, 0.16), transparent 54%), radial-gradient(circle at 8% 92%, rgba(255, 55, 95, 0.16), transparent 56%)"
+                : "radial-gradient(circle at 92% 8%, rgba(212, 175, 55, 0.18), transparent 54%), radial-gradient(circle at 8% 92%, rgba(225, 29, 72, 0.11), transparent 56%)",
+          }}
+        >
+          {/* Fila superior: pill Aniversario + badge Oculto para Lily (solo Angel antes de 09:00) */}
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 text-[10.5px] font-extrabold tracking-[0.12em] text-[#9A7400] uppercase dark:border-[#D4AF37]/35 dark:bg-[#D4AF37]/20 dark:text-[#F5D061]">
+              <span>✦ HOY · ANIVERSARIO</span>
+            </span>
+
+            {isAdmin && !isAnniversaryUnlocked && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/16 px-2.5 py-0.5 text-[10.5px] font-bold text-[#C93400] dark:text-[#FF9F0A]">
+                <EyeOff className="h-3 w-3" />
+                <span>Oculto para Lily</span>
+              </span>
+            )}
+          </div>
+
+          {/* Título protagonista + icono con halo suave */}
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex shrink-0 items-center justify-center">
+              <span
+                aria-hidden="true"
+                className="gift-halo-breathe pointer-events-none absolute -inset-2 rounded-full bg-gradient-to-br from-[#FF2D55]/30 to-[#D4AF37]/30 blur-md"
+              />
+              <span className="relative flex h-13 w-13 items-center justify-center rounded-[16px] border border-[#D4AF37]/30 bg-gradient-to-br from-[#FF2D55]/14 to-[#D4AF37]/22 text-[#E11D48] shadow-xs dark:text-[#FF375F]">
+                <Heart className="h-6 w-6 fill-current" />
+              </span>
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h2 className="m-0 text-[22px] leading-tight font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+                Nuestro Día Especial
+              </h2>
+              <p className="tabular-nums m-0 mt-1 inline-flex max-w-full items-center gap-1.5 text-[13.5px] font-medium text-[#6E6E73] dark:text-[#AEAEB2]">
+                {anniversarySummary.hasCountdown && (
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-[#E11D48] dark:text-[#FF375F]" />
+                )}
+                <span className="truncate">{anniversarySummary.statusLine}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Barra de progreso integrada cuando ya está activo */}
+          {isAnniversaryUnlocked && (
+            <div className="flex flex-col gap-1.5 rounded-2xl border border-black/[0.05] bg-black/[0.03] px-3.5 py-2.5 dark:border-white/[0.07] dark:bg-white/[0.04]">
+              <div className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="tabular-nums font-semibold text-[#1D1D1F] dark:text-white/90">
+                  {anniversarySummary.revealedCount} de {anniversarySummary.total} regalos descubiertos
+                </span>
+                <span className="tabular-nums font-bold text-[#9A7400] dark:text-[#F5D061]">
+                  {anniversarySummary.progressPct}%
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.08] dark:bg-white/[0.10]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-[#D4AF37] transition-all duration-500"
+                  style={{
+                    width: `${Math.max(
+                      anniversarySummary.revealedCount > 0 ? 10 : 0,
+                      anniversarySummary.progressPct
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Botón CTA protagonista integrado */}
           <button
             type="button"
             onClick={() => {
@@ -770,36 +866,10 @@ export function HoyPage() {
               }
               go();
             }}
-            className="relative flex w-full items-center gap-3.5 overflow-hidden rounded-[20px] border border-black/[0.06] bg-white p-4 text-left text-[#1D1D1F] shadow-[0_8px_24px_rgba(0,0,0,0.05)] transition active:scale-[0.985] dark:border-white/10 dark:bg-[#1C1C1E] dark:text-white dark:shadow-none"
-            style={{
-              backgroundImage:
-                theme === "dark"
-                  ? "radial-gradient(circle at 92% 10%, rgba(255, 55, 95, 0.16), transparent 58%)"
-                  : "radial-gradient(circle at 92% 10%, rgba(225, 29, 72, 0.10), transparent 58%)",
-            }}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-[#D4AF37] px-4 text-[15px] font-semibold text-white shadow-[0_8px_22px_rgba(225,29,72,0.22)] transition active:scale-[0.985]"
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#FF2D55]/12 text-[#E11D48] dark:bg-[#FF375F]/18 dark:text-[#FF375F]">
-              <Heart className="h-6 w-6 fill-current" />
-            </span>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h2 className="m-0 text-[16px] leading-snug font-bold tracking-tight text-[#1D1D1F] dark:text-white">
-                  Nuestro Día Especial
-                </h2>
-                {isAdmin && !isAnniversaryUnlocked && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/16 px-2 py-0.5 text-[10px] font-bold text-[#C93400] dark:text-[#FF9F0A]">
-                    <EyeOff className="h-2.5 w-2.5" />
-                    <span>Oculto para Lily</span>
-                  </span>
-                )}
-              </div>
-              <p className="tabular-nums m-0 mt-0.5 truncate text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
-                {anniversarySummary.subtitle}
-              </p>
-            </div>
-
-            <ChevronRight className="h-5 w-5 shrink-0 text-[var(--hig-label-tertiary)]" />
+            <span>{anniversarySummary.ctaLabel}</span>
+            <ArrowRight className="h-4 w-4 stroke-[2.4]" />
           </button>
         </section>
       )}
