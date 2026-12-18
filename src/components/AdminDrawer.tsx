@@ -1,13 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
+  Clock,
+  ExternalLink,
   Heart,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   Snowflake,
   Sparkles,
+  Unlock,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -26,7 +30,12 @@ import {
   useAppSettings,
   type SeasonTheme,
 } from "../hooks/useAppSettings";
+import {
+  useAnniversary,
+  useAnniversaryUnlocked,
+} from "../hooks/useAnniversary";
 import { HigDrawer } from "./HigDrawer";
+import { ConfirmDrawer } from "./ConfirmDrawer";
 import { AdminTripSection } from "./AdminTripSection";
 
 interface AdminDrawerProps {
@@ -65,9 +74,15 @@ const SEASON_OPTIONS: ReadonlyArray<{
 ];
 
 export function AdminDrawer({ open, onOpenChange }: AdminDrawerProps) {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { theme } = useTheme();
   const { settings, updateSettings, isUpdating } = useAppSettings();
+  const { resetAnniversary, isResetting } = useAnniversary();
+  const isAnniversaryUnlocked = useAnniversaryUnlocked(
+    settings.anniversary_started
+  );
+  const [confirmResetAnniversary, setConfirmResetAnniversary] = useState(false);
 
   const [bannerTitle, setBannerTitle] = useState(settings.special_banner_title);
   const [bannerText, setBannerText] = useState(settings.special_banner_text);
@@ -502,6 +517,84 @@ export function AdminDrawer({ open, onOpenChange }: AdminDrawerProps) {
         </form>
       </section>
 
+      {/* 3b. Día Especial (Aniversario 19 dic 09:00) */}
+      <section className="flex flex-col gap-2.5 border-t border-[var(--hig-separator)] pt-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[12px] font-semibold tracking-wider text-[var(--hig-label-secondary)] uppercase">
+            Día Especial · Aniversario
+          </h3>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              isAnniversaryUnlocked
+                ? "bg-[var(--hig-green)]/15 text-[#248A3D] dark:text-[#30D158]"
+                : "bg-[#FF9500]/15 text-[#C93400] dark:text-[#FF9F0A]"
+            }`}
+          >
+            {isAnniversaryUnlocked ? "Visible para Lily" : "Oculto hasta 09:00"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              onOpenChange(false);
+              navigate("/dia-especial");
+            }}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[12px] bg-[var(--hig-fill)] px-3 text-[13px] font-semibold text-[var(--hig-label)] transition active:scale-[0.98]"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-[var(--hig-accent)]" />
+            <span>Abrir timeline</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isUpdating}
+            onClick={async () => {
+              const nextVal = !settings.anniversary_started;
+              try {
+                await updateSettings({
+                  anniversary_started: nextVal,
+                  anniversary_started_at: nextVal
+                    ? new Date().toISOString()
+                    : null,
+                });
+                toast.success(
+                  nextVal
+                    ? "Día Especial activado manualmente para pruebas"
+                    : "Vuelto a desbloqueo automático (19 dic · 09:00)"
+                );
+              } catch {
+                toast.error("No se pudo actualizar el estado del Día Especial");
+              }
+            }}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[12px] bg-[var(--hig-fill)] px-3 text-[13px] font-semibold text-[var(--hig-label)] transition active:scale-[0.98] disabled:opacity-55"
+          >
+            {settings.anniversary_started ? (
+              <>
+                <Clock className="h-3.5 w-3.5 text-[#FF9500]" />
+                <span>Volver a 09:00</span>
+              </>
+            ) : (
+              <>
+                <Unlock className="h-3.5 w-3.5 text-[var(--hig-pink)]" />
+                <span>Activar hoy (test)</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          disabled={isResetting}
+          onClick={() => setConfirmResetAnniversary(true)}
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] border border-[var(--hig-red)]/25 bg-[var(--hig-red)]/10 px-4 text-[14px] font-semibold text-[var(--hig-red)] transition active:scale-[0.985] disabled:opacity-55"
+        >
+          <RotateCcw className="h-4 w-4" />
+          <span>Resetear Día Especial</span>
+        </button>
+      </section>
+
       {/* 4. Viaje a Rumanía (Sorpresa y Cartera) */}
       <AdminTripSection onCloseDrawer={() => onOpenChange(false)} />
 
@@ -550,6 +643,27 @@ export function AdminDrawer({ open, onOpenChange }: AdminDrawerProps) {
           <span>Refrescar caché local</span>
         </button>
       </section>
+      <ConfirmDrawer
+        open={confirmResetAnniversary}
+        onOpenChange={setConfirmResetAnniversary}
+        title="Resetear Día Especial"
+        description="Se reiniciará el progreso y los regalos volverán a estar bloqueados sin recuerdos asignados. Las portadas, entradas PNG y fotos de sitios recomendados se conservarán intactas."
+        confirmLabel="Resetear Día Especial"
+        loading={isResetting}
+        onConfirm={async () => {
+          try {
+            await resetAnniversary();
+            setConfirmResetAnniversary(false);
+            toast.success("Día Especial reseteado (PNGs y fotos conservados)");
+          } catch (err) {
+            toast.error(
+              err instanceof Error
+                ? err.message
+                : "No se pudo resetear el Día Especial"
+            );
+          }
+        }}
+      />
     </HigDrawer>
   );
 }

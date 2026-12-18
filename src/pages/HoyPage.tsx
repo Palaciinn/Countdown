@@ -5,7 +5,9 @@ import {
   Check,
   ChevronRight,
   Dices,
+  EyeOff,
   Gift,
+  Heart,
   LogIn,
   LogOut,
   MessageSquareHeart,
@@ -24,6 +26,12 @@ import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useAppSettings } from "../hooks/useAppSettings";
+import {
+  evaluateAnniversarySteps,
+  formatLiveCountdown,
+  useAnniversary,
+  useAnniversaryUnlocked,
+} from "../hooks/useAnniversary";
 import {
   getBannerIconConfig,
   resolveBannerVisual,
@@ -355,6 +363,46 @@ export function HoyPage() {
     queryKey: ["recados", "pending"],
     queryFn: fetchPendingRecados,
   });
+
+  const { steps: anniversarySteps } = useAnniversary();
+  const isAnniversaryUnlocked = useAnniversaryUnlocked(
+    settings.anniversary_started
+  );
+  const showAnniversaryCard = isAdmin || isAnniversaryUnlocked;
+  const anniversarySummary = useMemo(() => {
+    if (!showAnniversaryCard) return null;
+    const evaluated = evaluateAnniversarySteps(
+      anniversarySteps,
+      nowMs,
+      isAnniversaryUnlocked || isAdmin
+    );
+    const total = evaluated.length || 8;
+    const revealedCount = evaluated.filter((e) => e.state === "revealed").length;
+    const readyStep = evaluated.find(
+      (e) => e.state === "ready_to_reveal" || e.state === "manual_early_ready"
+    );
+    const needsPhotoStep = evaluated.find((e) => e.state === "needs_prev_photo");
+    const nextTimedStep = evaluated.find(
+      (e) => !e.step.is_revealed && e.isBeforeScheduledTime && e.unlockAtMs !== null
+    );
+
+    let subtitle = `${revealedCount} de ${total} regalos descubiertos`;
+    if (!isAnniversaryUnlocked) {
+      subtitle = `${total} regalos · Se activa 19 dic a las 09:00`;
+    } else if (readyStep) {
+      subtitle = `¡Regalo ${readyStep.step.step_number} listo para descubrir!`;
+    } else if (needsPhotoStep) {
+      subtitle = `Sube la foto del regalo ${needsPhotoStep.step.step_number - 1} para desbloquear el ${needsPhotoStep.step.step_number}`;
+    } else if (nextTimedStep && nextTimedStep.unlockAtMs !== null) {
+      subtitle = `${revealedCount} de ${total} regalos descubiertos · Siguiente en ${formatLiveCountdown(
+        nextTimedStep.unlockAtMs - nowMs
+      )}`;
+    } else if (revealedCount >= total && total > 0) {
+      subtitle = `${total} de ${total} regalos descubiertos`;
+    }
+
+    return { revealedCount, total, subtitle, hasReady: Boolean(readyStep) };
+  }, [showAnniversaryCard, anniversarySteps, nowMs, isAnniversaryUnlocked, isAdmin]);
 
   // Carrusel contador (Vista 1 / Vista 2)
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -697,6 +745,64 @@ export function HoyPage() {
           );
         })}
       </section>
+
+      {/* 2a-0. Tarjeta Nuestro Día Especial (Aniversario — visible tras QR 1 o siempre para Angel) */}
+      {showAnniversaryCard && anniversarySummary && (
+        <section aria-label="Nuestro Día Especial">
+          <button
+            type="button"
+            onClick={() => {
+              const go = () => navigate("/dia-especial");
+              const reducedMotion = window.matchMedia?.(
+                "(prefers-reduced-motion: reduce)"
+              ).matches;
+              const docWithVT = document as Document & {
+                startViewTransition?: (cb: () => void) => unknown;
+              };
+              if (
+                typeof docWithVT.startViewTransition === "function" &&
+                !reducedMotion
+              ) {
+                try {
+                  docWithVT.startViewTransition(go);
+                  return;
+                } catch {}
+              }
+              go();
+            }}
+            className="relative flex w-full items-center gap-3.5 overflow-hidden rounded-[20px] border border-black/[0.06] bg-white p-4 text-left text-[#1D1D1F] shadow-[0_8px_24px_rgba(0,0,0,0.05)] transition active:scale-[0.985] dark:border-white/10 dark:bg-[#1C1C1E] dark:text-white dark:shadow-none"
+            style={{
+              backgroundImage:
+                theme === "dark"
+                  ? "radial-gradient(circle at 92% 10%, rgba(255, 55, 95, 0.16), transparent 58%)"
+                  : "radial-gradient(circle at 92% 10%, rgba(225, 29, 72, 0.10), transparent 58%)",
+            }}
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#FF2D55]/12 text-[#E11D48] dark:bg-[#FF375F]/18 dark:text-[#FF375F]">
+              <Heart className="h-6 w-6 fill-current" />
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h2 className="m-0 text-[16px] leading-snug font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+                  Nuestro Día Especial
+                </h2>
+                {isAdmin && !isAnniversaryUnlocked && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/16 px-2 py-0.5 text-[10px] font-bold text-[#C93400] dark:text-[#FF9F0A]">
+                    <EyeOff className="h-2.5 w-2.5" />
+                    <span>Oculto para Lily</span>
+                  </span>
+                )}
+              </div>
+              <p className="tabular-nums m-0 mt-0.5 truncate text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                {anniversarySummary.subtitle}
+              </p>
+            </div>
+
+            <ChevronRight className="h-5 w-5 shrink-0 text-[var(--hig-label-tertiary)]" />
+          </button>
+        </section>
+      )}
 
       {/* 2a. Tarjeta de Regalo pendiente de abrir (cuando gift_unlocked && !gift_claimed) */}
       {settings.gift_unlocked && !settings.gift_claimed && (

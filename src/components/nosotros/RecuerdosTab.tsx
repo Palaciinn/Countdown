@@ -8,6 +8,7 @@ import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import {
   Download,
+  Heart,
   ImagePlus,
   Images,
   Loader2,
@@ -150,11 +151,23 @@ export function RecuerdosTab({
       const dateStr = formatMediaDate(item.created_at);
       const tripLabel = item.trip_id ? tripLabelById.get(item.trip_id) : null;
       const loc = item.ubicacion?.trim() || "";
+      const tag = item.etiqueta?.trim() || "";
       const titleParts = [
         dateStr,
         loc || (tripLabel ? `Viaje a ${tripLabel}` : ""),
       ].filter(Boolean);
-      const titleStr = titleParts.join(" · ");
+      const titleText = titleParts.join(" · ");
+      const titleNode = tag ? (
+        <span className="inline-flex flex-wrap items-center justify-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#FF375F]/40 bg-[#FF375F]/22 px-2.5 py-0.5 text-[11px] font-semibold text-[#FFD0DA] backdrop-blur-md">
+            <Heart className="h-3 w-3 fill-current" />
+            <span>{tag}</span>
+          </span>
+          {titleText && <span>{titleText}</span>}
+        </span>
+      ) : (
+        titleText || undefined
+      );
       const desc = item.description?.trim() || "";
       if (item.file_type === "video") {
         return {
@@ -165,14 +178,14 @@ export function RecuerdosTab({
               type: inferMediaMimeAndExt(item.file_path, "video", "").mime,
             },
           ],
-          title: titleStr || undefined,
+          title: titleNode,
           description: desc || undefined,
         };
       }
       return {
         src: item.publicUrl,
         alt: desc || "Recuerdo",
-        title: titleStr || undefined,
+        title: titleNode,
         description: desc || undefined,
       };
     });
@@ -368,6 +381,17 @@ export function RecuerdosTab({
                     decoding="async"
                     className="h-full w-full object-cover transition duration-200 group-active:scale-[0.97]"
                   />
+                )}
+
+                {/* Pill discreta de etiqueta (ej. "Aniversario") */}
+                {item.etiqueta?.trim() && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 left-1.5 inline-flex max-w-[calc(100%-30px)] items-center gap-1 rounded-full bg-[#FF2D55]/82 px-1.5 py-0.5 text-[9.5px] font-bold tracking-tight text-white shadow-xs backdrop-blur-sm"
+                  >
+                    <Heart className="h-2.5 w-2.5 shrink-0 fill-white" />
+                    <span className="truncate">{item.etiqueta.trim()}</span>
+                  </span>
                 )}
 
                 {/* Etiqueta discreta de viaje / ubicación */}

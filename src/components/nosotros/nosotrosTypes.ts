@@ -29,6 +29,7 @@ export interface MediaItem {
   trip_id?: string | null;
   ubicacion?: string | null;
   favorita?: boolean | null;
+  etiqueta?: string | null;
   publicUrl: string;
 }
 

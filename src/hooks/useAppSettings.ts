@@ -23,6 +23,8 @@ export interface AppSettings {
   gift_claimed: boolean;
   gift_claimed_at: string | null;
   trip_widget_visible: boolean;
+  anniversary_started: boolean;
+  anniversary_started_at: string | null;
 }
 
 export type AppSettingsPatch = Partial<Omit<AppSettings, "id">>;
@@ -43,6 +45,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   gift_claimed: false,
   gift_claimed_at: null,
   trip_widget_visible: false,
+  anniversary_started: false,
+  anniversary_started_at: null,
 };
 
 function normalizeSeason(raw: unknown): SeasonTheme {
@@ -71,6 +75,10 @@ function normalizeSettings(raw: Partial<AppSettings> | null | undefined): AppSet
     gift_claimed: Boolean(raw.gift_claimed),
     gift_claimed_at: raw.gift_claimed_at ? String(raw.gift_claimed_at) : null,
     trip_widget_visible: Boolean(raw.trip_widget_visible),
+    anniversary_started: Boolean(raw.anniversary_started),
+    anniversary_started_at: raw.anniversary_started_at
+      ? String(raw.anniversary_started_at)
+      : null,
   };
 }
 
@@ -183,6 +191,8 @@ export function useAppSettings() {
   return {
     settings: query.data ?? DEFAULT_APP_SETTINGS,
     isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isFetched: query.isFetched,
     updateSettings: mutation.mutateAsync,
     isUpdating: mutation.isPending,
   };

@@ -17,8 +17,10 @@ export interface UploadPhotoInput {
   author: string;
   takenAt: Date;
   description?: string | null;
+  allowEmptyDescription?: boolean;
   tripId?: string | null;
   ubicacion?: string | null;
+  etiqueta?: string | null;
   favorita?: boolean;
 }
 
@@ -125,19 +127,26 @@ function isVideoFile(file: File): boolean {
   return /\.(mp4|mov|m4v|webm|ogg)$/i.test(file.name);
 }
 
+export interface UploadPhotoResult {
+  filePath: string;
+  publicUrl: string;
+}
+
 /**
  * Servicio unificado de subida a `galeria` (Storage) + `media_galeria` (DB),
- * compartido entre **Nosotros → Recuerdos** y **Viajes → Fotos**.
+ * compartido entre **Nosotros → Recuerdos**, **Viajes → Fotos** y **Día Especial**.
  */
 export async function uploadPhotoToGaleria({
   file,
   author,
   takenAt,
   description,
+  allowEmptyDescription = false,
   tripId,
   ubicacion,
+  etiqueta,
   favorita = false,
-}: UploadPhotoInput): Promise<void> {
+}: UploadPhotoInput): Promise<UploadPhotoResult> {
   const isImage = isImageFile(file);
   const isVideo = !isImage && isVideoFile(file);
 
@@ -180,8 +189,10 @@ export async function uploadPhotoToGaleria({
     throw new Error(extractSupabaseErrorMessage(storageErr));
   }
 
-  const cleanDesc = description?.trim() || null;
+  const trimmedDesc = description?.trim() ?? "";
+  const cleanDesc = trimmedDesc.length > 0 ? trimmedDesc : allowEmptyDescription ? "" : null;
   const cleanLoc = ubicacion?.trim() || null;
+  const cleanTag = etiqueta?.trim() || null;
 
   const insertPayload: Record<string, unknown> = {
     file_path: filePath,
@@ -195,6 +206,9 @@ export async function uploadPhotoToGaleria({
   }
   if (cleanLoc) {
     insertPayload.ubicacion = cleanLoc;
+  }
+  if (cleanTag) {
+    insertPayload.etiqueta = cleanTag;
   }
   if (favorita) {
     insertPayload.favorita = true;
@@ -216,6 +230,15 @@ export async function uploadPhotoToGaleria({
       .catch(() => {});
     throw new Error(extractSupabaseErrorMessage(dbErr));
   }
+
+  const { data: pub } = supabase.storage
+    .from(MEDIA_GALERIA_BUCKET)
+    .getPublicUrl(filePath);
+
+  return {
+    filePath,
+    publicUrl: pub?.publicUrl || "",
+  };
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { ChevronLeft, EyeOff, Gift, Plus } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { useAppSettings } from "../hooks/useAppSettings";
 import {
   formatTripDateRange,
@@ -46,6 +47,7 @@ export function TripDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = normalizeTab(searchParams.get("tab"));
 
+  const { isAuthenticated } = useAuth();
   const { settings } = useAppSettings();
   const { trips, isAngel, isTripLockedForCurrentUser, isLoading } = useTrips();
 
@@ -87,14 +89,20 @@ export function TripDetailPage() {
       {/* Cabecera estilo iOS */}
       <header className="flex flex-col gap-2 pt-1">
         <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => navigate("/nosotros?tab=viajes")}
-            className="inline-flex min-h-[38px] items-center gap-0.5 rounded-full bg-[var(--hig-fill)] pr-3 pl-2 text-[14px] font-semibold text-[var(--hig-accent)] active:scale-95"
-          >
-            <ChevronLeft className="h-4 w-4 stroke-[2.5]" />
-            <span>Nosotros</span>
-          </button>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => navigate("/nosotros?tab=viajes")}
+              className="inline-flex min-h-[38px] items-center gap-0.5 rounded-full bg-[var(--hig-fill)] pr-3 pl-2 text-[14px] font-semibold text-[var(--hig-accent)] active:scale-95"
+            >
+              <ChevronLeft className="h-4 w-4 stroke-[2.5]" />
+              <span>Nosotros</span>
+            </button>
+          ) : (
+            <span className="text-[12px] font-semibold tracking-wider text-[var(--hig-label-secondary)] uppercase">
+              Acasă OS · Cartera de Viaje
+            </span>
+          )}
 
           {currentTabConfig.actionLabel ? (
             <button
@@ -105,7 +113,7 @@ export function TripDetailPage() {
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>{currentTabConfig.actionLabel}</span>
             </button>
-          ) : trip.id === "rumania-2027" ? (
+          ) : isAuthenticated && trip.id === "rumania-2027" ? (
             <button
               type="button"
               onClick={() => navigate("/abrir-regalo")}

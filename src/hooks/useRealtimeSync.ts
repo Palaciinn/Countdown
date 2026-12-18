@@ -12,6 +12,7 @@ const TABLE_TO_QUERY_KEYS: Record<string, readonly (readonly string[])[]> = {
   // Hoy & Configuración
   partner_status: [["partner_status"]],
   app_settings: [["app_settings"]],
+  anniversary_steps: [["anniversary_steps"]],
 
   // Hogar
   compra_items: [["compra_items"]],
