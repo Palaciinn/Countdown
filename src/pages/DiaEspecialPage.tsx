@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import Lightbox from "yet-another-react-lightbox";
+import { useQuery } from "@tanstack/react-query";
+import Lightbox, { type Slide } from "yet-another-react-lightbox";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import Captions from "yet-another-react-lightbox/plugins/captions";
 import "yet-another-react-lightbox/styles.css";
@@ -11,6 +12,7 @@ import {
   Download,
   EyeOff,
   Heart,
+  Images,
   Loader2,
   Sparkles,
 } from "lucide-react";
@@ -23,6 +25,15 @@ import {
   useAnniversaryUnlocked,
   type AnniversaryStep,
 } from "../hooks/useAnniversary";
+import { supabase } from "../lib/supabase";
+import {
+  MEDIA_GALERIA_BUCKET,
+  MEDIA_GALERIA_TABLE,
+} from "../lib/mediaUpload";
+import {
+  formatMediaDate,
+  type MediaItem,
+} from "../components/nosotros/nosotrosTypes";
 import { HigDrawer } from "../components/HigDrawer";
 import {
   AnniversaryStepCard,
@@ -96,6 +107,29 @@ async function downloadImageViaBlob(url: string, title: string) {
   toast.success("Entrada descargada");
 }
 
+async function fetchAnniversaryPhotos(): Promise<MediaItem[]> {
+  const { data, error } = await supabase
+    .from(MEDIA_GALERIA_TABLE)
+    .select("*")
+    .eq("etiqueta", "Aniversario")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("[DiaEspecialPage] Error cargando fotos del aniversario:", error);
+    throw error;
+  }
+
+  return ((data ?? []) as Array<Omit<MediaItem, "publicUrl">>).map((item) => {
+    const { data: pub } = supabase.storage
+      .from(MEDIA_GALERIA_BUCKET)
+      .getPublicUrl(item.file_path);
+    return {
+      ...item,
+      publicUrl: pub?.publicUrl || "",
+    };
+  });
+}
+
 interface PendingMemoryDraft {
   step: AnniversaryStep;
   file: File;
@@ -121,9 +155,19 @@ export function DiaEspecialPage() {
 
   const isAngel = playerDbName === "Angel";
   const activeAuthor = playerDbName ?? "Angel";
+  const isArchived = settings.anniversary_archived;
   const isAnniversaryUnlocked = useAnniversaryUnlocked(
     settings.anniversary_started
   );
+
+  // Galería resumen de todas las fotos del día (solo en modo Archivo)
+  const { data: anniversaryGallery = [], isLoading: loadingGallery } = useQuery({
+    queryKey: ["media_galeria", "aniversario"],
+    queryFn: fetchAnniversaryPhotos,
+    enabled: isArchived,
+  });
+
+  const [galleryLightboxIndex, setGalleryLightboxIndex] = useState(-1);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [viewerImage, setViewerImage] = useState<{
@@ -163,10 +207,20 @@ export function DiaEspecialPage() {
     };
   }, []);
 
-  // Blindaje anti-spoiler estricto: antes de las 09:00 (sin override), Lily es redirigida a `/`
-  if (!isAngel && !isAnniversaryUnlocked) {
-    return <Navigate to="/" replace />;
-  }
+  const gallerySlides = useMemo<Slide[]>(() => {
+    return anniversaryGallery.map((item) => {
+      const dateStr = formatMediaDate(item.created_at);
+      const loc = item.ubicacion?.trim() || "";
+      const titleStr = [dateStr, loc].filter(Boolean).join(" · ");
+      const desc = item.description?.trim() || "";
+      return {
+        src: item.publicUrl,
+        alt: desc || "Recuerdo del Primer Aniversario",
+        title: titleStr || undefined,
+        description: desc || undefined,
+      };
+    });
+  }, [anniversaryGallery]);
 
   const evaluatedSteps = useMemo(
     () =>
@@ -223,6 +277,11 @@ export function DiaEspecialPage() {
         currentStepNumber: currentTarget,
       };
     }, [evaluatedSteps]);
+
+  // Blindaje anti-spoiler estricto: antes de las 09:00 (sin override y sin archivar), Lily es redirigida a `/`
+  if (!isAngel && !isAnniversaryUnlocked && !isArchived) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleScrollToCurrent = () => {
     const targetEl = stepElementRefs.current[currentStepNumber];
@@ -323,14 +382,18 @@ export function DiaEspecialPage() {
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => runViewTransitionNav(() => navigate("/"))}
+            onClick={() =>
+              runViewTransitionNav(() =>
+                navigate(isArchived ? "/nosotros?tab=fechas" : "/")
+              )
+            }
             className="inline-flex min-h-[38px] items-center gap-0.5 rounded-full bg-[var(--hig-fill)] pr-3 pl-2 text-[14px] font-semibold text-[var(--hig-accent)] active:scale-95"
           >
             <ChevronLeft className="h-4 w-4 stroke-[2.5]" />
-            <span>Hoy</span>
+            <span>{isArchived ? "Nosotros" : "Hoy"}</span>
           </button>
 
-          {isAngel && !isAnniversaryUnlocked && (
+          {!isArchived && isAngel && !isAnniversaryUnlocked && (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/16 px-2.5 py-1 text-[11px] font-bold text-[#C93400] dark:text-[#FF9F0A]">
               <EyeOff className="h-3.5 w-3.5" />
               <span>Oculto para Lily</span>
@@ -341,55 +404,61 @@ export function DiaEspecialPage() {
         <div>
           <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wider text-[var(--hig-pink)] uppercase">
             <Heart className="h-3.5 w-3.5 fill-current" />
-            <span>Sábado 19 de diciembre · Aniversario</span>
+            <span>
+              {isArchived
+                ? "19 de diciembre de 2026 · Recuerdo"
+                : "Sábado 19 de diciembre · Aniversario"}
+            </span>
           </p>
           <h1 className="mt-0.5 text-[30px] leading-tight font-bold tracking-tight text-[var(--hig-label)]">
-            Nuestro Día Especial
+            {isArchived ? "Primer Aniversario" : "Nuestro Día Especial"}
           </h1>
         </div>
       </header>
 
-      {/* Tarjeta resumen de progreso + botón rápido "Ir al actual ↓" */}
-      <section className="rounded-3xl border border-black/[0.06] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-[#1C1C1E] dark:shadow-none">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--hig-pink-soft)] text-[var(--hig-pink)]">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[14px] font-bold text-[var(--hig-label)]">
-                Progreso del día
-              </p>
-              <p className="tabular-nums truncate text-[12px] text-[var(--hig-label-secondary)]">
-                {revealedCount} de {totalCount} regalos descubiertos
-              </p>
+      {/* Tarjeta resumen de progreso + botón rápido "Ir al actual ↓" (oculta en modo Archivo) */}
+      {!isArchived && (
+        <section className="rounded-3xl border border-black/[0.06] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-[#1C1C1E] dark:shadow-none">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--hig-pink-soft)] text-[var(--hig-pink)]">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-[var(--hig-label)]">
+                  Progreso del día
+                </p>
+                <p className="tabular-nums truncate text-[12px] text-[var(--hig-label-secondary)]">
+                  {revealedCount} de {totalCount} regalos descubiertos
+                </p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={handleScrollToCurrent}
+              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[var(--hig-accent-soft)] px-3 text-[12px] font-semibold text-[var(--hig-accent)] transition active:scale-95"
+            >
+              <span>Ir al actual</span>
+              <ArrowDown className="h-3.5 w-3.5 stroke-[2.4]" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleScrollToCurrent}
-            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[var(--hig-accent-soft)] px-3 text-[12px] font-semibold text-[var(--hig-accent)] transition active:scale-95"
-          >
-            <span>Ir al actual</span>
-            <ArrowDown className="h-3.5 w-3.5 stroke-[2.4]" />
-          </button>
-        </div>
-
-        <div className="mt-3 flex items-center gap-2.5">
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F2F2F7] dark:bg-white/[0.08]">
-            <div
-              className="h-full rounded-full bg-[var(--hig-accent)] transition-all duration-500"
-              style={{
-                width: `${Math.max(revealedCount > 0 ? 8 : 0, progressPct)}%`,
-              }}
-            />
+          <div className="mt-3 flex items-center gap-2.5">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F2F2F7] dark:bg-white/[0.08]">
+              <div
+                className="h-full rounded-full bg-[var(--hig-accent)] transition-all duration-500"
+                style={{
+                  width: `${Math.max(revealedCount > 0 ? 8 : 0, progressPct)}%`,
+                }}
+              />
+            </div>
+            <span className="tabular-nums text-[11.5px] font-bold text-[var(--hig-label-secondary)]">
+              {progressPct}%
+            </span>
           </div>
-          <span className="tabular-nums text-[11.5px] font-bold text-[var(--hig-label-secondary)]">
-            {progressPct}%
-          </span>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Timeline vertical de los 8 regalos */}
       {isLoading ? (
@@ -419,14 +488,16 @@ export function DiaEspecialPage() {
               nextLockedStepNumber !== null &&
               n > nextLockedStepNumber;
 
-            // Regalos 1..7 completados (revelados + con foto) pueden plegarse
-            const canCollapse =
-              !isFinalGift &&
-              evaluated.state === "revealed" &&
-              Boolean(evaluated.step.memory_photo_url);
+            // En modo Archivo: todos los regalos 1..7 son plegables manualmente y empiezan desplegados
+            const canCollapse = isArchived
+              ? !isFinalGift
+              : !isFinalGift &&
+                evaluated.state === "revealed" &&
+                Boolean(evaluated.step.memory_photo_url);
 
-            // Auto-plegado inicial si hay un regalo posterior ya revelado (siempre dejando abierto el actual)
+            // Auto-plegado inicial solo en modo en vivo
             const defaultCollapsed =
+              !isArchived &&
               canCollapse &&
               highestRevealedStep > n &&
               currentStepNumber !== n;
@@ -468,10 +539,11 @@ export function DiaEspecialPage() {
                   evaluated={evaluated}
                   nowMs={nowMs}
                   isAngel={isAngel}
+                  archiveMode={isArchived}
                   isLast={idx === evaluatedSteps.length - 1}
                   hideBottomRail={n === 7}
-                  isNextLocked={isNextLocked}
-                  isFarLocked={isFarLocked}
+                  isNextLocked={!isArchived && isNextLocked}
+                  isFarLocked={!isArchived && isFarLocked}
                   canCollapse={canCollapse}
                   isCollapsed={isCollapsed}
                   onToggleCollapse={() =>
@@ -508,12 +580,108 @@ export function DiaEspecialPage() {
                           runViewTransitionNav(() => navigate("/abrir-regalo"))
                       : undefined
                   }
+                  onOpenRomaniaTrip={
+                    isFinalGift
+                      ? () =>
+                          runViewTransitionNav(() =>
+                            navigate("/viajes/rumania-2027")
+                          )
+                      : undefined
+                  }
                 />
               </div>
             );
           })}
         </section>
       )}
+
+      {/* Galería resumen al final (solo en modo Archivo): todas las fotos con etiqueta "Aniversario" */}
+      {isArchived && (loadingGallery || anniversaryGallery.length > 0) && (
+        <section
+          aria-label="Todas las fotos del día"
+          className="mt-2 flex flex-col gap-3 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]"
+        >
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--hig-pink-soft)] text-[var(--hig-pink)]">
+                <Images className="h-4 w-4" />
+              </span>
+              <h2 className="text-[17px] font-bold tracking-tight text-[var(--hig-label)]">
+                Todas las fotos del día
+              </h2>
+            </div>
+            {!loadingGallery && (
+              <span className="tabular-nums rounded-full bg-[var(--hig-fill)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--hig-label-secondary)]">
+                {anniversaryGallery.length}{" "}
+                {anniversaryGallery.length === 1 ? "foto" : "fotos"}
+              </span>
+            )}
+          </div>
+
+          {loadingGallery ? (
+            <div className="grid grid-cols-3 gap-1.5">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="aspect-square animate-pulse rounded-[10px] bg-[var(--hig-fill)]"
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-1.5">
+              {anniversaryGallery.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setGalleryLightboxIndex(idx)}
+                  aria-label={
+                    item.description?.trim()
+                      ? `Ver foto: ${item.description.trim()}`
+                      : `Ver foto ${idx + 1} del aniversario`
+                  }
+                  className="group relative aspect-square w-full overflow-hidden rounded-[10px] bg-[var(--hig-fill)]"
+                >
+                  <img
+                    src={item.publicUrl}
+                    alt={item.description?.trim() || "Foto del Primer Aniversario"}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition duration-200 group-active:scale-[0.97]"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Lightbox multi-slide para la galería resumen "Todas las fotos del día" */}
+      <Lightbox
+        open={galleryLightboxIndex >= 0}
+        close={() => setGalleryLightboxIndex(-1)}
+        index={galleryLightboxIndex}
+        slides={gallerySlides}
+        plugins={[Zoom, Captions]}
+        styles={{
+          root: { "--yarl__portal_zindex": 900 },
+          container: { backgroundColor: "rgba(0, 0, 0, 0.96)" },
+        }}
+        zoom={{
+          maxZoomPixelRatio: 4,
+          scrollToZoom: true,
+          doubleTapDelay: 300,
+          doubleClickDelay: 300,
+          doubleClickMaxStops: 1,
+        }}
+        captions={{
+          showToggle: false,
+          descriptionTextAlign: "center",
+          descriptionMaxLines: 4,
+        }}
+        on={{
+          view: ({ index }) => setGalleryLightboxIndex(index),
+        }}
+      />
 
       {/* Drawer rápido: confirmar foto recuerdo con pill "Aniversario" y pie opcional */}
       <HigDrawer

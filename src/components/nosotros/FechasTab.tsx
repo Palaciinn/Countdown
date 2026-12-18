@@ -5,6 +5,7 @@ import {
   Archive,
   ChevronRight,
   Gift,
+  Heart,
   MapPin,
   Plane,
   Repeat,
@@ -316,6 +317,45 @@ export function FechasTab({ addOpen, onAddOpenChange }: FechasTabProps) {
         </div>
 
         <div className="hig-card divide-y divide-[var(--hig-separator)] overflow-hidden">
+          {settings.anniversary_archived && (
+            <button
+              type="button"
+              onClick={() => {
+                const go = () => navigate("/dia-especial");
+                const reducedMotion = window.matchMedia?.(
+                  "(prefers-reduced-motion: reduce)"
+                ).matches;
+                const docWithVT = document as Document & {
+                  startViewTransition?: (cb: () => void) => unknown;
+                };
+                if (
+                  typeof docWithVT.startViewTransition === "function" &&
+                  !reducedMotion
+                ) {
+                  try {
+                    docWithVT.startViewTransition(go);
+                    return;
+                  } catch {}
+                }
+                go();
+              }}
+              className="flex min-h-[58px] w-full items-center gap-3 px-4 py-3 text-left transition active:bg-[var(--hig-fill-subtle)]"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--hig-pink-soft)] text-[var(--hig-pink)]">
+                <Heart className="h-5 w-5 fill-current" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold text-[var(--hig-label)]">
+                  Primer Aniversario
+                </p>
+                <p className="tabular-nums text-[12px] text-[var(--hig-label-secondary)]">
+                  19 dic 2026 · 8 regalos y nuestros recuerdos
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--hig-label-tertiary)]" />
+            </button>
+          )}
+
           <a
             href={assetUrl("legacy/kms.html")}
             className="flex min-h-[58px] items-center gap-3 px-4 py-3 transition active:bg-[var(--hig-fill-subtle)]"

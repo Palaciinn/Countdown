@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Archive,
+  ArchiveRestore,
   Check,
   Clock,
   ExternalLink,
@@ -77,7 +79,8 @@ export function AdminDrawer({ open, onOpenChange }: AdminDrawerProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { theme } = useTheme();
-  const { settings, updateSettings, isUpdating } = useAppSettings();
+  const { settings, updateSettings, setAnniversaryArchived, isUpdating } =
+    useAppSettings();
   const { resetAnniversary, isResetting } = useAnniversary();
   const isAnniversaryUnlocked = useAnniversaryUnlocked(
     settings.anniversary_started
@@ -525,12 +528,18 @@ export function AdminDrawer({ open, onOpenChange }: AdminDrawerProps) {
           </h3>
           <span
             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-              isAnniversaryUnlocked
+              settings.anniversary_archived
+                ? "bg-[var(--hig-accent-soft)] text-[var(--hig-accent)]"
+                : isAnniversaryUnlocked
                 ? "bg-[var(--hig-green)]/15 text-[#248A3D] dark:text-[#30D158]"
                 : "bg-[#FF9500]/15 text-[#C93400] dark:text-[#FF9F0A]"
             }`}
           >
-            {isAnniversaryUnlocked ? "Visible para Lily" : "Oculto hasta 09:00"}
+            {settings.anniversary_archived
+              ? "Archivado"
+              : isAnniversaryUnlocked
+              ? "Visible para Lily"
+              : "Oculto hasta 09:00"}
           </span>
         </div>
 
@@ -583,6 +592,45 @@ export function AdminDrawer({ open, onOpenChange }: AdminDrawerProps) {
             )}
           </button>
         </div>
+
+        <button
+          type="button"
+          disabled={isUpdating}
+          onClick={async () => {
+            const nextArchived = !settings.anniversary_archived;
+            try {
+              await setAnniversaryArchived(nextArchived);
+              toast.success(
+                nextArchived
+                  ? "Primer Aniversario archivado en Nosotros → Fechas"
+                  : "Día Especial restaurado a Hoy"
+              );
+            } catch {
+              toast.error("No se pudo cambiar el estado de archivo");
+            }
+          }}
+          className="flex min-h-[54px] w-full items-center gap-3 rounded-[12px] border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-3.5 py-2.5 text-left transition active:scale-[0.985] disabled:opacity-55"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--hig-accent-soft)] text-[var(--hig-accent)]">
+            {settings.anniversary_archived ? (
+              <ArchiveRestore className="h-4.5 w-4.5" />
+            ) : (
+              <Archive className="h-4.5 w-4.5" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold text-[var(--hig-label)]">
+              {settings.anniversary_archived
+                ? "Restaurar Día Especial a Hoy"
+                : "Archivar Primer Aniversario"}
+            </p>
+            <p className="text-[12px] text-[var(--hig-label-secondary)]">
+              {settings.anniversary_archived
+                ? "Vuelve a mostrar la tarjeta Hero en Hoy"
+                : "Mueve el evento de Hoy al Archivo de nuestra historia"}
+            </p>
+          </div>
+        </button>
 
         <button
           type="button"

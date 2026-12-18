@@ -8,11 +8,13 @@ import {
   ExternalLink,
   Eye,
   Gift,
+  Heart,
   ImagePlus,
   Loader2,
   Lock,
   MapPin,
   Navigation,
+  Plane,
   ScanLine,
   ShieldAlert,
   Sparkles,
@@ -37,6 +39,7 @@ interface AnniversaryStepCardProps {
   evaluated: EvaluatedStep;
   nowMs: number;
   isAngel: boolean;
+  archiveMode?: boolean;
   isLast: boolean;
   hideBottomRail?: boolean;
   isNextLocked: boolean;
@@ -63,6 +66,7 @@ interface AnniversaryStepCardProps {
     downloadable?: boolean
   ) => void;
   onOpenGrandGift?: () => void;
+  onOpenRomaniaTrip?: () => void;
 }
 
 const PHOTO_ELIGIBLE_STEPS = new Set([4, 6, 7]);
@@ -73,6 +77,7 @@ export function AnniversaryStepCard({
   evaluated,
   nowMs,
   isAngel,
+  archiveMode = false,
   isLast,
   hideBottomRail = false,
   isNextLocked,
@@ -91,6 +96,7 @@ export function AnniversaryStepCard({
   onSelectMemoryFile,
   onOpenFullscreenImage,
   onOpenGrandGift,
+  onOpenRomaniaTrip,
 }: AnniversaryStepCardProps) {
   const {
     step,
@@ -99,8 +105,11 @@ export function AnniversaryStepCard({
     isBeforeScheduledTime,
     prevRevealed,
     prevPhotoSatisfied,
-    state,
+    state: rawState,
   } = evaluated;
+
+  // En modo Archivo (Recuerdo), todos los regalos se muestran revelados y en lectura limpia
+  const state = archiveMode ? "revealed" : rawState;
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const ticketInputRef = useRef<HTMLInputElement>(null);
@@ -119,13 +128,14 @@ export function AnniversaryStepCard({
   const isStep3 = step.step_number === 3;
   const isStep6 = step.step_number === 6;
 
-  // Controles de Angel: mostrar bloque SOLO si hay al menos un botón útil en esta tarjeta
-  const canUploadTicketAndCover = step.asset_is_ticket;
+  // Controles de Angel: ocultos por completo en modo Archivo o si no hay botones útiles
+  const canUploadTicketAndCover = !archiveMode && step.asset_is_ticket;
   const canUploadLocationPhoto =
-    !step.asset_is_ticket && PHOTO_ELIGIBLE_STEPS.has(step.step_number);
+    !archiveMode && !step.asset_is_ticket && PHOTO_ELIGIBLE_STEPS.has(step.step_number);
   const canManualUnlockOverride =
-    !step.is_revealed && state === "waiting_time";
+    !archiveMode && !step.is_revealed && state === "waiting_time";
   const canToggleSkipPhoto =
+    !archiveMode &&
     !step.is_revealed &&
     step.step_number > 1 &&
     step.requires_prev_photo &&
@@ -962,7 +972,7 @@ export function AnniversaryStepCard({
                                   </a>
                                 )}
 
-                                {isAngel && (
+                                {isAngel && !archiveMode && (
                                   <button
                                     type="button"
                                     disabled={busyAction !== null}
@@ -1099,8 +1109,34 @@ export function AnniversaryStepCard({
                     </div>
                   )}
 
-                {/* Regalo 8: Animación cinematográfica "Escaneando QR" (~2.6s) */}
-                {isScanningStep8 && step.memory_photo_url ? (
+                {/* Foto recuerdo: en modo Archivo se muestra en grande y sin botones de subida */}
+                {archiveMode ? (
+                  step.memory_photo_url ? (
+                    <div className="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenFullscreenImage(
+                            step.memory_photo_url,
+                            `Recuerdo · ${displayTitle}`,
+                            false
+                          )
+                        }
+                        className="group relative block h-auto w-full overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/12"
+                      >
+                        <img
+                          src={step.memory_photo_url}
+                          alt={`Recuerdo de ${displayTitle}`}
+                          className="block h-auto max-h-[340px] w-full object-cover transition duration-200 group-active:scale-[0.985]"
+                        />
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#FF2D55]/85 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs backdrop-blur-sm">
+                          <Heart className="h-3 w-3 fill-white" />
+                          <span>Vuestro recuerdo</span>
+                        </span>
+                      </button>
+                    </div>
+                  ) : null
+                ) : isScanningStep8 && step.memory_photo_url ? (
                   <div className="relative overflow-hidden rounded-2xl border border-black/10 bg-black dark:border-white/15">
                     <img
                       src={step.memory_photo_url}
@@ -1224,8 +1260,33 @@ export function AnniversaryStepCard({
                   </div>
                 )}
 
-                {/* Regalo 8: Botón protagonista "Abrir regalo" con degradado luminoso y pulso suave */}
-                {isFinalGift &&
+                {/* Regalo 8: En modo Archivo → botones limpios a Rumanía y a la revelación;
+                    en modo activo → botón protagonista "Abrir regalo" */}
+                {isFinalGift && archiveMode ? (
+                  <div className="mt-1 flex flex-col gap-2">
+                    {onOpenRomaniaTrip && (
+                      <button
+                        type="button"
+                        onClick={onOpenRomaniaTrip}
+                        className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-[#D4AF37] px-5 text-[15px] font-semibold text-white shadow-sm transition active:scale-[0.98]"
+                      >
+                        <Plane className="h-4.5 w-4.5" />
+                        <span>Ver viaje a Rumanía</span>
+                      </button>
+                    )}
+                    {onOpenGrandGift && (
+                      <button
+                        type="button"
+                        onClick={onOpenGrandGift}
+                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--hig-border)] bg-[var(--hig-fill-subtle)] px-4 text-[14px] font-semibold text-[var(--hig-label)] transition active:scale-[0.98]"
+                      >
+                        <Gift className="h-4 w-4 text-[var(--hig-pink)]" />
+                        <span>Volver a ver la revelación</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  isFinalGift &&
                   step.memory_photo_url &&
                   !isScanningStep8 &&
                   onOpenGrandGift && (
@@ -1246,7 +1307,8 @@ export function AnniversaryStepCard({
                         <Gift className="h-4.5 w-4.5" />
                       </button>
                     </div>
-                  )}
+                  )
+                )}
               </div>
             )}
           </>

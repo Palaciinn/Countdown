@@ -678,6 +678,7 @@ export function useAnniversary() {
         .update({
           anniversary_started: false,
           anniversary_started_at: null,
+          anniversary_archived: false,
         })
         .eq("id", 1);
 

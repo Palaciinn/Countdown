@@ -25,6 +25,7 @@ export interface AppSettings {
   trip_widget_visible: boolean;
   anniversary_started: boolean;
   anniversary_started_at: string | null;
+  anniversary_archived: boolean;
 }
 
 export type AppSettingsPatch = Partial<Omit<AppSettings, "id">>;
@@ -47,6 +48,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   trip_widget_visible: false,
   anniversary_started: false,
   anniversary_started_at: null,
+  anniversary_archived: false,
 };
 
 function normalizeSeason(raw: unknown): SeasonTheme {
@@ -79,6 +81,7 @@ function normalizeSettings(raw: Partial<AppSettings> | null | undefined): AppSet
     anniversary_started_at: raw.anniversary_started_at
       ? String(raw.anniversary_started_at)
       : null,
+    anniversary_archived: Boolean(raw.anniversary_archived),
   };
 }
 
@@ -188,12 +191,19 @@ export function useAppSettings() {
     },
   });
 
+  const setAnniversaryArchived = async (archived: boolean) => {
+    const saved = await mutation.mutateAsync({ anniversary_archived: archived });
+    queryClient.invalidateQueries({ queryKey: ["anniversary_steps"] });
+    return saved;
+  };
+
   return {
     settings: query.data ?? DEFAULT_APP_SETTINGS,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isFetched: query.isFetched,
     updateSettings: mutation.mutateAsync,
+    setAnniversaryArchived,
     isUpdating: mutation.isPending,
   };
 }

@@ -370,7 +370,8 @@ export function HoyPage() {
   const isAnniversaryUnlocked = useAnniversaryUnlocked(
     settings.anniversary_started
   );
-  const showAnniversaryCard = isAdmin || isAnniversaryUnlocked;
+  const showAnniversaryCard =
+    !settings.anniversary_archived && (isAdmin || isAnniversaryUnlocked);
   const anniversarySummary = useMemo(() => {
     if (!showAnniversaryCard) return null;
     const evaluated = evaluateAnniversarySteps(
