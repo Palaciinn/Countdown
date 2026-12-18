@@ -20,6 +20,7 @@ import { NosotrosPage } from "./pages/NosotrosPage";
 import { OcioPage } from "./pages/OcioPage";
 import { LoginPage, sanitizeReturnRoute } from "./pages/LoginPage";
 import { SorpresaPage } from "./pages/SorpresaPage";
+import { InstalarPage } from "./pages/InstalarPage";
 import { AbrirRegaloPage } from "./pages/AbrirRegaloPage";
 import { DiaEspecialPage } from "./pages/DiaEspecialPage";
 import { ViajePage } from "./pages/ViajePage";
@@ -158,6 +159,7 @@ export function App() {
             <Routes>
               <Route path="/login" element={<GuestOnlyLogin />} />
               <Route path="/sorpresa" element={<SorpresaPage />} />
+              <Route path="/instalar" element={<InstalarPage />} />
               <Route path="/empezar" element={<Navigate to="/" replace />} />
               <Route
                 path="/abrir-regalo"
