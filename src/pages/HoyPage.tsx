@@ -392,7 +392,7 @@ export function HoyPage() {
     let statusLine = `${revealedCount} de ${total} regalos descubiertos`;
 
     if (!isAnniversaryUnlocked) {
-      statusLine = `${total} regalos preparados · Se activa a las 09:00`;
+      statusLine = `${total} regalos preparados`;
     } else if (readyStep) {
       statusLine = `Regalo ${readyStep.step.step_number} listo para abrir`;
     } else if (needsPhotoStep) {
@@ -770,21 +770,22 @@ export function HoyPage() {
 
       {/* 2a-0. Tarjeta Hero Nuestro Día Especial (Aniversario 19 dic 09:00 — oculta para Lily antes de hora) */}
       {showAnniversaryCard && anniversarySummary && (
-        <section
-          aria-label="Nuestro Día Especial"
-          className="grand-final-shimmer relative flex w-full flex-col gap-4 overflow-hidden rounded-3xl border border-[#D4AF37]/40 bg-white p-5 text-[#1D1D1F] shadow-[0_12px_34px_rgba(225,29,72,0.10)] dark:border-[#D4AF37]/30 dark:bg-[#1C1C1E] dark:text-white dark:shadow-[0_14px_40px_rgba(212,175,55,0.08)]"
-          style={{
-            backgroundImage:
-              theme === "dark"
-                ? "radial-gradient(circle at 92% 8%, rgba(212, 175, 55, 0.16), transparent 54%), radial-gradient(circle at 8% 92%, rgba(255, 55, 95, 0.16), transparent 56%)"
-                : "radial-gradient(circle at 92% 8%, rgba(212, 175, 55, 0.18), transparent 54%), radial-gradient(circle at 8% 92%, rgba(225, 29, 72, 0.11), transparent 56%)",
-          }}
-        >
-          {/* Fila superior: pill Aniversario + badge Oculto para Lily (solo Angel antes de 09:00) */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 text-[10.5px] font-extrabold tracking-[0.12em] text-[#9A7400] uppercase dark:border-[#D4AF37]/35 dark:bg-[#D4AF37]/20 dark:text-[#F5D061]">
-              <span>✦ HOY · ANIVERSARIO</span>
-            </span>
+        <div className="mt-2 mb-1 border-b border-black/[0.06] pb-6 dark:border-white/[0.08]">
+          <section
+            aria-label="Nuestro Día Especial"
+            className="grand-final-shimmer relative flex w-full flex-col gap-4 overflow-hidden rounded-3xl border border-[#D4AF37]/40 bg-white p-5 text-[#1D1D1F] shadow-[0_12px_34px_rgba(225,29,72,0.10)] dark:border-[#D4AF37]/30 dark:bg-[#1C1C1E] dark:text-white dark:shadow-[0_14px_40px_rgba(212,175,55,0.08)]"
+            style={{
+              backgroundImage:
+                theme === "dark"
+                  ? "radial-gradient(circle at 92% 8%, rgba(212, 175, 55, 0.16), transparent 54%), radial-gradient(circle at 8% 92%, rgba(255, 55, 95, 0.16), transparent 56%)"
+                  : "radial-gradient(circle at 92% 8%, rgba(212, 175, 55, 0.18), transparent 54%), radial-gradient(circle at 8% 92%, rgba(225, 29, 72, 0.11), transparent 56%)",
+            }}
+          >
+            {/* Fila superior: pill Aniversario + badge Oculto para Lily (solo Angel antes de 09:00) */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 text-[10.5px] font-extrabold tracking-[0.12em] text-[#9A7400] uppercase dark:border-[#D4AF37]/35 dark:bg-[#D4AF37]/20 dark:text-[#F5D061]">
+                <span>✦ ANIVERSARIO</span>
+              </span>
 
             {isAdmin && !isAnniversaryUnlocked && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#FF9500]/16 px-2.5 py-0.5 text-[10.5px] font-bold text-[#C93400] dark:text-[#FF9F0A]">
@@ -871,7 +872,8 @@ export function HoyPage() {
             <span>{anniversarySummary.ctaLabel}</span>
             <ArrowRight className="h-4 w-4 stroke-[2.4]" />
           </button>
-        </section>
+          </section>
+        </div>
       )}
 
       {/* 2a. Tarjeta de Regalo pendiente de abrir (cuando gift_unlocked && !gift_claimed) */}
